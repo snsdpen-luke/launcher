@@ -29,6 +29,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -121,7 +122,9 @@ fun TrinityPage(onSwipe: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     Box(modifier.fillMaxSize()) {
         AndroidView(
-            modifier = Modifier.fillMaxSize(),
+            // キーボードの分だけ縮める。全体(LauncherApp)では IME を除いているので、TASK ページだけここで足す。
+            // 無いとキーボードが WebView に重なり、入力欄が裏に隠れる(2026-10-31 剛さん)
+            modifier = Modifier.fillMaxSize().imePadding(),
             factory = { TrinityWeb.get(context).also { (it.parent as? ViewGroup)?.removeView(it) } },
         )
         // Mac(Trinity)に届かないとき：WebView のエラー画面ではなく、ランチャー自身が理由と再読み込みを出す。左右のスワイプはランチャーが受けるので、ここからいつでも出られる
