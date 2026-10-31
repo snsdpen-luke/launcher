@@ -96,23 +96,29 @@ fun HomeScreen(
         // TASK はグリッドを持たない。全面が Trinity の「秘書とタスク」。フッターは他のページと同じ
         if (page == Page.TASK) TrinityPage(onSwipe = onTrinitySwipe, modifier = Modifier.weight(1f).fillMaxWidth())
         else if (side != null) {
-            // カバー縦のマス目を高さいっぱいに置き、残りの幅を側パネルに
-            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                val cell = ((maxHeight - com.snsdpen.launcher.ui.GridGap * (spec.rows - 1)) / spec.rows).coerceAtLeast(0.dp)
-                val coverW = cell * spec.cols + com.snsdpen.launcher.ui.GridGap * (spec.cols - 1)
-                Row(Modifier.fillMaxSize()) {
+            // 左(カバーと同じ 16 列)と右(側パネル)を 1 枚のマス目として、間の溝なしで敷き詰める(2026-11-01 剛さん「タイルをびっしり」)。
+            // 外周には余白を取る(同日「時計やアプリが縁にギリギリ。余白が好き」)。
+            // マスは左右通しで同じ大きさ。幅と高さの小さい方から決め、余りは上下左右の中央に寄せる
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                val g = com.snsdpen.launcher.ui.GridGap
+                val cols = spec.cols + side.spec.cols
+                val cell = minOf((maxWidth - g * (cols - 1)) / cols, (maxHeight - g * (spec.rows - 1)) / spec.rows).coerceAtLeast(0.dp)
+                val coverW = cell * spec.cols + g * (spec.cols - 1)
+                val sideW = cell * side.spec.cols + g * (side.spec.cols - 1)
+                val gridH = cell * spec.rows + g * (spec.rows - 1)
+                Row(Modifier.width(coverW + g + sideW).height(gridH)) {
                     ModuleGrid(
                         placed = placed, spec = spec, face = face, page = page, surface = surface, layout = layout, apps = apps,
                         editMode = editMode, selectedRef = selectedRef, onSelect = onSelect, onEnterEdit = onEnterEdit, onEvent = onEvent,
                         notifCounts = notifCounts, onArrange = onArrange, onResize = onResize,
                         modifier = Modifier.width(coverW).fillMaxHeight(), onQuick = onOpenQuick,
                     )
-                    androidx.compose.foundation.layout.Spacer(Modifier.width(16.dp))
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(g))
                     ModuleGrid(
                         placed = side.placed, spec = side.spec, face = side.face, page = page, surface = surface, layout = layout, apps = apps,
                         editMode = editMode, selectedRef = selectedRef, onSelect = side.onSelect, onEnterEdit = onEnterEdit, onEvent = onEvent,
                         notifCounts = notifCounts, onArrange = side.onArrange, onResize = side.onResize,
-                        modifier = Modifier.weight(1f).fillMaxHeight().onGloballyPositioned { c ->
+                        modifier = Modifier.width(sideW).fillMaxHeight().onGloballyPositioned { c ->
                             val b = c.boundsInWindow()
                             side.onBounds(android.graphics.Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt()))
                         },

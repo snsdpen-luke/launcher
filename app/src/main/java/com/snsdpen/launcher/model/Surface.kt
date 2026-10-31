@@ -40,8 +40,8 @@ val CoverGrid = GridSpec(cols = 16, rows = 24)
 val MainGrid = GridSpec(cols = 16, rows = 24)   // v24: カバーと同じ形。配置は独立
 /** カバー横: マスの大きさは縦と同じ(876x555dp → 26x15) */
 val CoverWideGrid = GridSpec(cols = 26, rows = 15)
-/** メインの空いた側のパネル: 高さはカバー縦と同じ 24 行、幅は残り */
-val SideGrid = GridSpec(cols = 14, rows = 24)
+/** メインの右側のパネル: 高さはカバー縦と同じ 24 行。左 16 列と合わせて開いた画面(1088dp)を溝なしで埋める 18 列(2026-11-01 14 → 18) */
+val SideGrid = GridSpec(cols = 18, rows = 24)
 
 fun gridFor(face: Face): GridSpec = when (face) {
     Face.COVER -> CoverGrid
