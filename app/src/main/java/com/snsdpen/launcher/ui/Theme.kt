@@ -185,7 +185,7 @@ fun nextTheme(page: Page, variant: String?): String {
 
 val LocalPalette = staticCompositionLocalOf { NaturePalette }
 
-val GridGap = 4.dp
+val GridGap = 2.dp   // 2026-11-01 4dp から半分に（1/3 は細すぎてブロックが溶けた）
 
 /**
  * 書体：IBM Plex Sans JP（res/font、SIL OFL 1.1。条件の文は assets/licenses と repo の licenses/ に同梱）に「詰め組み」(palt) をかける。

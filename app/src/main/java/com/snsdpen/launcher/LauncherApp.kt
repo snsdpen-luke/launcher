@@ -195,7 +195,7 @@ fun LauncherApp(surface: Surface) {
                 val pane = sideBounds ?: android.graphics.Rect(dm.widthPixels / 2, 0, dm.widthPixels, dm.heightPixels)
                 // 窓はアプリの行(panel)が並ぶ高さより下に出す。行が隠れず、押し直せる。残りが 4 割未満なら全面
                 val sideSpec = gridFor(Face.SIDE)
-                val gapPx = 4f * dm.density
+                val gapPx = com.snsdpen.launcher.ui.GridGap.value * dm.density
                 val cellPx = (pane.height() - gapPx * (sideSpec.rows - 1)) / sideSpec.rows
                 val lowestPanelRow = layout?.placed(Face.SIDE, page).orEmpty().filter { r -> r.ref.startsWith("panel:") }.maxOfOrNull { r -> r.row + r.rowSpan } ?: 0
                 val top = pane.top + (lowestPanelRow * (cellPx + gapPx)).toInt()
