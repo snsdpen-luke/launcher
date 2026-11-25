@@ -76,7 +76,7 @@ object TrinityWeb {
             override fun shouldOverrideUrlLoading(v: WebView, req: WebResourceRequest): Boolean {
                 val u = req.url.toString()
                 if (u.startsWith(Trinity.url)) return false
-                runCatching { v.context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                openOutside(v.context, Uri.parse(u))
                 return true
             }
         }
@@ -144,4 +144,16 @@ fun TrinityPage(onSwipe: (Boolean) -> Unit, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+/** 外のリンクを開く。対応アプリがあればブラウザを通さず直接そのアプリへ（Chrome に開いたタブが残らない）。
+ *  claude.ai は Claude アプリを名指し。どちらも無理ならいつも通りブラウザ。 */
+private fun openOutside(ctx: Context, uri: Uri) {
+    fun view() = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val tries = buildList {
+        add(view().addFlags(Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER))
+        if (uri.host?.endsWith("claude.ai") == true) add(view().setPackage("com.anthropic.claude"))
+        add(view())
+    }
+    for (i in tries) if (runCatching { ctx.startActivity(i) }.isSuccess) return
 }
