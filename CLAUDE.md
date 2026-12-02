@@ -39,12 +39,14 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 19)
   - **本物の分割は 2 回試して 2 回とも不採用。もう作らない。** 非 HOME の写しの Activity(`PanelActivity`)を分割の左に置き、`FLAG_ACTIVITY_LAUNCH_ADJACENT` で右隣に開く形。v0.37 は 2026-10-18 に取り下げた。v0.39 の試作(2026-11-01)は、分割・右の差し替え・2 つ目を左に出すまで動いたが、剛さんが「ランチャーが二重に開く見せかけ」として不採用にした。ホームを分割に入れる道は、システム権限が無いと無い
 - グリッド寸法: カバー **16x24** / メイン 22x14(model/Surface.kt、v9)。**マスは正方形**で一辺は幅と高さの小さい方から決める(カバー 555x876dp → 1 マス ≈ 28.5dp)。**マス目全体は左右中央**に置き、余りは両側の余白(半端なマスは作らない)
 - ページ `Page { PRIVATE, WORK, TASK, DRIVE }`。配置は (Face, Page) ごと、定義(フォルダ/リンク/ボード)は共有
-- **TASK ページ(v0.38)**: グリッドを持たず、全面が Trinity(Mac の秘書とタスク帳)の `?embed=1`(ui/TrinityPage.kt、WebView を 1 個だけ作って使い回す)。
-  **タスクの正本は Trinity の帳面(all-db の BOARD.md)に一本化**。WORK の `TasksModule` は Trinity の要点(判断待ち・剛さんの番)を映すだけで、押すと TASK へ。
+- **TASK ページ(v0.40 からグリッド)**: 他のページと同じマス目。上 1 行に時計、その下を幅いっぱい **プロジェクト一覧**(`projects`、ui/modules/ProjectsModule.kt。LAYOUT v31 で配置)。
+  データは Trinity の `/api/taskboard`(毎時の書き出しの写し。boards: id,name,url,order,threads[id,title,lane,last,ask])を `Trinity.refreshBoards()` で、ページに来たとき・ホームに戻ったとき・表示中 5 分ごとに取り直す。届かなければ前回の内容 +「Mac に届きません」。
+  名前を押すとスレッドが 返信待ち → 作業中 → 未着手 の順で開く(完了は件数だけ。開いた状態はページを移っても保つ)。スレッドは `${board.url}?thread=${id}` を Claude アプリで開く(`openOutside`)。WebView ではなく Compose で描く(グリッドの長押し・ドラッグと指を取り合わない)。
+  **Trinity(秘書とタスク)の画面は消していない**: 部品の見出しの「秘書」(と WORK のタスク部品)から `TrinityOverlay` を TASK の上に重ねて開く。閉じ方は「← 戻る」/ 戻る / 横スワイプ。URL は `?embed=1&trinity=1`(**`&trinity=1` が無いと Android には Trinity がプロジェクト一覧の HTML を返す**)。WebView は 1 個を使い回す(ui/TrinityPage.kt)。
+  **タスクの正本は Trinity の帳面(all-db の BOARD.md)に一本化**。WORK の `TasksModule` は Trinity の要点(判断待ち・剛さんの番)を映すだけ。
   初回に手元の未完了タスクを一度だけ Trinity へ送る(`Trinity.migrateOnce`、印は SharedPreferences `trinity/migrated`。手元のタスクは消さない)。
   URL は **local.properties の `trinity.url`**(鍵つき。**この repo は公開なのでコードに書かない**)→ BuildConfig.TRINITY_URL。空なら従来の手元のタスク。
-  WebView が指を取るので、横スワイプは Trinity の画面が拾って JS の `Launcher.page(next)` で返す。confirm/alert/prompt は WebChromeClient で Activity に出す(無いと confirm が常に「いいえ」)。
-  Trinity 以外の URL(Claude アプリの入口など)は外のアプリで開く
+  confirm/alert/prompt は WebChromeClient で Activity に出す(無いと confirm が常に「いいえ」)。Trinity 以外の URL は外のアプリで開く
 - **書体(v0.38)**: IBM Plex Sans JP(`res/font/ibm_plex_sans_jp_{regular,medium,bold}.ttf`、SIL OFL 1.1。条件の文は `licenses/` と `assets/licenses/` に同梱。**消さない**)に詰め組み `palt` と -0.01em。`Theme.kt` の `appTypography()` を MaterialTheme に渡す。時計の数字(TextMeasurer)は対象外。TASK ページ(Trinity)も同じ書体
 - 配色はページごとの `Palette`(ui/Theme.kt)。画面もモジュールも `LocalPalette.current` を読む
   - 1 ページに複数の色味を持てる(`ThemeOptions`)。フッター右のページ名タップで順に切替、選択は DataStore の `theme_<PAGE>`

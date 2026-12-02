@@ -87,15 +87,12 @@ fun HomeScreen(
     side: HomePane? = null,
     /** 隠しパネル(ライト・明るさ・音量)を開く */
     onOpenQuick: () -> Unit = {},
-    /** TASK ページの Trinity の画面から届いた横スワイプ(true = 次のページ) */
-    onTrinitySwipe: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val p = LocalPalette.current
     Column(modifier.fillMaxSize().background(p.bg)) {
-        // TASK はグリッドを持たない。全面が Trinity の「秘書とタスク」。フッターは他のページと同じ
-        if (page == Page.TASK) TrinityPage(onSwipe = onTrinitySwipe, modifier = Modifier.weight(1f).fillMaxWidth())
-        else if (side != null) {
+        // TASK も v0.40 から他のページと同じグリッド(Trinity の画面は LauncherApp が上に重ねて出す)
+        if (side != null) {
             // 左(カバーと同じ 16 列)と右(側パネル)を 1 枚のマス目として、間の溝なしで敷き詰める(2026-11-01 剛さん「タイルをびっしり」)。
             // 外周には余白を取る(同日「時計やアプリが縁にギリギリ。余白が好き」)。
             // マスは左右通しで同じ大きさ。幅と高さの小さい方から決め、余りは上下左右の中央に寄せる

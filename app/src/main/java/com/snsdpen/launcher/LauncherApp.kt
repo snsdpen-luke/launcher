@@ -186,6 +186,10 @@ fun LauncherApp(surface: Surface) {
     var labelDialog by remember { mutableStateOf<LabelDef?>(null) }
     /** id 空 = 新規 */
     var linkDialog by remember { mutableStateOf<LinkDef?>(null) }
+    /** Trinity(秘書とタスク)の画面を TASK の上に重ねて出しているか。戻る・横スワイプで閉じる */
+    var trinityOpen by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(page) { if (page != com.snsdpen.launcher.model.Page.TASK) trinityOpen = false }
+    BackHandler(enabled = trinityOpen) { trinityOpen = false }
     // 直前のページ移動の向き(アニメの向きに使う)
     var forward by remember { mutableStateOf(true) }
 
@@ -229,7 +233,10 @@ fun LauncherApp(surface: Surface) {
             is ModuleEvent.ToggleTask -> store.update { it.toggleTask(e.id) }
             is ModuleEvent.EditTask -> editingTaskId = e.id
             ModuleEvent.ClearDoneTasks -> store.update { it.clearDoneTasks() }
-            ModuleEvent.OpenTrinity -> { forward = true; com.snsdpen.launcher.data.AutoPage.markManual(context); store.setPage(com.snsdpen.launcher.model.Page.TASK) }
+            ModuleEvent.OpenTrinity -> {
+                if (page != com.snsdpen.launcher.model.Page.TASK) { forward = true; com.snsdpen.launcher.data.AutoPage.markManual(context); store.setPage(com.snsdpen.launcher.model.Page.TASK) }
+                trinityOpen = true
+            }
         }
     }
 
@@ -292,11 +299,9 @@ fun LauncherApp(surface: Surface) {
                     // 横スワイプ=ページ切替(ループ)、上スワイプ=ドロワー。編集モード中は付けない。
                     // 2026-10-25: 指に合わせて画面が左右についてくる。画面幅の3割を超えるか、速く払えばページが変わる。手前で離せば戻る
                     // (前は 100px≒4mm 動かしただけで切り替わり、敏感すぎた)。
-                    // TASK は縦を取らない(Trinity の WebView が縦にスクロールするため)。ページ送りは必ずランチャー自身が受ける
-                    // (Trinity に頼ると、Mac に届かないとき TASK から出られなくなる。2026-10-25 外出先で閉じ込められた)
+                    // ページ送りは必ずランチャー自身が受ける(Trinity に頼ると、Mac に届かないとき TASK から出られなくなる。2026-10-25 外出先で閉じ込められた)
                     if (editMode) Modifier
                     else Modifier.pointerInput(page) {
-                        val isTask = page == com.snsdpen.launcher.model.Page.TASK
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             val vt = androidx.compose.ui.input.pointer.util.VelocityTracker()
@@ -313,7 +318,7 @@ fun LauncherApp(surface: Surface) {
                                 // 横がはっきり大きいときだけ横の操作とみなす(斜めのなぞりでページが変わらないように)
                                 if (mode == 0 && (abs(dx) > slop || abs(dy) > slop)) mode = if (abs(dx) > abs(dy) * 1.5f) 1 else 2
                                 if (mode == 1) { ch.consume(); val x = dx * 0.9f; swipeScope.launch { swipeX.snapTo(x) } }
-                                else if (mode == 2 && !isTask) ch.consume()
+                                else if (mode == 2) ch.consume()
                             }
                             when (mode) {
                                 1 -> {
@@ -322,7 +327,7 @@ fun LauncherApp(surface: Surface) {
                                     val fling = abs(v) > 1800f && abs(dx) > swipeW * 0.12f && (v < 0) == (dx < 0)
                                     if (far || fling) commitSwipe(dx < 0) else cancelSwipe()
                                 }
-                                2 -> if (!isTask && dy < -DRAWER_SWIPE_PX) openDrawer.value()
+                                2 -> if (dy < -DRAWER_SWIPE_PX) openDrawer.value()
                             }
                         }
                     }
@@ -381,6 +386,7 @@ fun LauncherApp(surface: Surface) {
         }
 
         PageTheme(page, themes[page]) {
+        if (trinityOpen) com.snsdpen.launcher.ui.TrinityOverlay(onClose = { trinityOpen = false })
         openFolderId?.let { id ->
             val folder = state.folders.firstOrNull { it.id == id }
             if (folder == null) {

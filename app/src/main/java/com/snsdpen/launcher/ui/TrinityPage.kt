@@ -29,6 +29,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -93,7 +97,7 @@ object TrinityWeb {
                 dlg().setMessage(msg).setView(input).setPositiveButton("OK") { _, _ -> r.confirm(input.text.toString()) }
                     .setNegativeButton("やめる") { _, _ -> r.cancel() }.setOnCancelListener { r.cancel() }.show(); return true }
         }
-        w.loadUrl("${Trinity.url}/?embed=1")
+        w.loadUrl("${Trinity.url}/?embed=1&trinity=1")   // &trinity=1 が無いと Android には Trinity がプロジェクト一覧(threads.html)を返す
         view = w
     } }
 
@@ -146,9 +150,52 @@ fun TrinityPage(onSwipe: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * TASK ページの上に重ねる Trinity(秘書とタスク)の画面。projects 部品の見出しの「秘書」から開く(v0.40)。
+ * 閉じ方は 上の「← 戻る」/ 戻るボタン / 横スワイプ。WebView が指を取るので、横スワイプは外側の Box が見張るだけ(消費しない)
+ */
+@Composable
+fun TrinityOverlay(onClose: () -> Unit) {
+    val p = LocalPalette.current
+    val close = rememberUpdatedState(onClose)
+    androidx.compose.foundation.layout.Column(
+        Modifier
+            .fillMaxSize()
+            .background(p.bg)
+            .swipeToClose { close.value() },
+    ) {
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().height(40.dp).padding(start = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("← 戻る", color = p.fg, fontSize = 14.sp,
+                modifier = Modifier.clickable { close.value() }.padding(horizontal = 8.dp, vertical = 6.dp))
+            Text("秘書", color = p.fgDim, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp))
+        }
+        TrinityPage(onSwipe = { close.value() }, modifier = Modifier.weight(1f).fillMaxWidth())
+    }
+}
+
+/** 横に画面幅の 3 割以上なぞったら [onSwipe]。指は消費しない(中の WebView の縦スクロールを邪魔しない) */
+private fun Modifier.swipeToClose(onSwipe: () -> Unit): Modifier = this.then(
+    Modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var dx = 0f; var dy = 0f
+            while (true) {
+                val ev = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                if (!ch.pressed) break
+                dx += ch.position.x - ch.previousPosition.x; dy += ch.position.y - ch.previousPosition.y
+            }
+            if (kotlin.math.abs(dx) > size.width * 0.3f && kotlin.math.abs(dx) > kotlin.math.abs(dy) * 1.5f) onSwipe()
+        }
+    }
+)
+
 /** 外のリンクを開く。対応アプリがあればブラウザを通さず直接そのアプリへ（Chrome に開いたタブが残らない）。
  *  claude.ai は Claude アプリを名指し。どちらも無理ならいつも通りブラウザ。 */
-private fun openOutside(ctx: Context, uri: Uri) {
+fun openOutside(ctx: Context, uri: Uri) {
     fun view() = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val tries = buildList {
         add(view().addFlags(Intent.FLAG_ACTIVITY_REQUIRE_NON_BROWSER))

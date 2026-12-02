@@ -15,7 +15,7 @@ enum class Face { COVER, MAIN, COVER_WIDE, SIDE }
 /**
  * ユーザーが横スワイプで切り替えるページ(用途)。順にループする。
  * DRIVE も特別な画面ではなく、同じグリッドの 1 ページ。専用計器はモジュールとして足す。
- * TASK だけはグリッドを持たず、全面が Trinity の「秘書とタスク」(WebView、ui/TrinityPage.kt)。v0.38
+ * TASK も v0.40 から同じグリッド。主役はプロジェクト一覧の部品(projects)。Trinity の「秘書とタスク」は部品の見出しから上に重ねて開く
  */
 enum class Page {
     PRIVATE, WORK, TASK, DRIVE;

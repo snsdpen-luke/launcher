@@ -71,7 +71,7 @@ sealed interface ModuleEvent {
     data class ToggleTask(val id: String) : ModuleEvent
     data class EditTask(val id: String) : ModuleEvent
     data object ClearDoneTasks : ModuleEvent
-    /** TASK ページ(Trinity の秘書とタスク)へ */
+    /** TASK ページへ移り、Trinity(秘書とタスク)の画面を上に重ねて開く */
     data object OpenTrinity : ModuleEvent
 }
 
@@ -114,6 +114,7 @@ object ModuleRegistry {
         com.snsdpen.launcher.ui.modules.SliderSpec,
         com.snsdpen.launcher.ui.modules.NextEventSpec,
         com.snsdpen.launcher.ui.modules.TimerSpec,
+        com.snsdpen.launcher.ui.modules.ProjectsSpec,
     )
     private val byKind = all.associateBy { it.kind }
 
