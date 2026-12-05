@@ -251,7 +251,7 @@ private fun Footer(
             horizontalAlignment = Alignment.End,
         ) {
             Text(
-                if (themeName != null) "${page.name} · $themeName" else page.name,
+                if (themeName != null) "${page.label} · $themeName" else page.label,
                 color = if (editMode) p.accent else p.fgDim,
                 fontSize = 10.sp, lineHeight = 12.sp,
             )

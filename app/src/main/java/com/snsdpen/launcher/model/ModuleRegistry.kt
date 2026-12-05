@@ -115,6 +115,7 @@ object ModuleRegistry {
         com.snsdpen.launcher.ui.modules.NextEventSpec,
         com.snsdpen.launcher.ui.modules.TimerSpec,
         com.snsdpen.launcher.ui.modules.ProjectsSpec,
+        com.snsdpen.launcher.ui.modules.ClaudeSpec,
     )
     private val byKind = all.associateBy { it.kind }
 

@@ -47,7 +47,8 @@ const val REF_PROJECTS = "projects"
  * TASK ページの主役: Claude Code のプロジェクト一覧(2026-12-02 剛さんが選んだ案)。
  * 名前を押すとその下にスレッドが 返信待ち → 作業中 → 未着手 の順で開く(完了は件数だけ)。スレッドを押すと Claude アプリでそのスレッドへ。
  * WebView ではなく自前で描く(グリッドの長押し・ドラッグと指を取り合わない。WORK の部品と見た目を揃える)。
- * 見出しの「秘書」で Trinity の画面を上に重ねて開く
+ * 見出しの「秘書」で Trinity の画面を上に重ねて開く。
+ * 2026-12-06 から CLAUDE ページ用に大きく: 行は 2 マス、文字はひと回り半(車の中でも押し外さない)
  */
 val ProjectsSpec = ModuleSpec(
     kind = REF_PROJECTS,
@@ -57,7 +58,7 @@ val ProjectsSpec = ModuleSpec(
     content = { ProjectsModule(it) },
 )
 
-private val HeaderH = 28.dp
+private val HeaderH = 40.dp
 private val Wait = com.snsdpen.launcher.ui.NotifOrange
 private val Lanes = listOf("wait" to "返信待ち", "doing" to "作業中", "todo" to "未着手")
 
@@ -74,7 +75,7 @@ private fun ProjectsModule(scope: ModuleScope) {
         while (true) { Trinity.refreshBoards(); kotlinx.coroutines.delay(5 * 60_000L) }
     }
     val edit = scope.editMode
-    val rowH = scope.cell + com.snsdpen.launcher.ui.GridGap
+    val rowH = (scope.cell + com.snsdpen.launcher.ui.GridGap) * 2
     fun tap(m: Modifier, onClick: () -> Unit) = if (edit) m else m.combinedClickable(
         interactionSource = MutableInteractionSource(), indication = null,
         onClick = onClick, onLongClick = { scope.emit(ModuleEvent.EnterEdit) })
@@ -83,12 +84,12 @@ private fun ProjectsModule(scope: ModuleScope) {
         Row(Modifier.fillMaxWidth().height(HeaderH).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Marker(p.fg)
             Spacer(Modifier.width(10.dp))
-            Text("プロジェクト", color = p.fg, fontSize = 13.sp)
+            Text("プロジェクト", color = p.fg, fontSize = 17.sp)
             Spacer(Modifier.weight(1f))
-            if (data.at != 0L && data.error != null) Text("Mac に届きません", color = p.fgDim, fontSize = 10.sp, modifier = Modifier.padding(end = 6.dp))
+            if (data.at != 0L && data.error != null) Text("Mac に届きません", color = p.fgDim, fontSize = 13.sp, modifier = Modifier.padding(end = 6.dp))
             if (!edit && Trinity.enabled) Text(
-                "秘書", color = p.fg, fontSize = 13.sp,
-                modifier = tap(Modifier, { scope.emit(ModuleEvent.OpenTrinity) }).padding(horizontal = 10.dp, vertical = 2.dp),
+                "秘書", color = p.fg, fontSize = 17.sp,
+                modifier = tap(Modifier.fillMaxHeight(), { scope.emit(ModuleEvent.OpenTrinity) }).padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
         if (!Trinity.enabled) { Note("Trinity が未設定です", p.fgDim); return@Column }
@@ -106,10 +107,10 @@ private fun ProjectsModule(scope: ModuleScope) {
                     },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(b.name, color = p.fg, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    if (w > 0) Text("返信待ち $w", color = Wait, fontSize = 10.sp, modifier = Modifier.padding(start = 6.dp))
-                    else if (d > 0) Text("作業中 $d", color = p.fgDim, fontSize = 10.sp, modifier = Modifier.padding(start = 6.dp))
-                    Text("›", color = p.fgDim, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp).rotate(if (open) 90f else 0f))
+                    Text(b.name, color = p.fg, fontSize = 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (w > 0) Text("返信待ち $w", color = Wait, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
+                    else if (d > 0) Text("作業中 $d", color = p.fgDim, fontSize = 15.sp, modifier = Modifier.padding(start = 8.dp))
+                    Text("›", color = p.fgDim, fontSize = 24.sp, modifier = Modifier.padding(start = 12.dp).rotate(if (open) 90f else 0f))
                 }
                 if (open) Threads(b, scope, rowH, ::tap)
             }
@@ -119,7 +120,7 @@ private fun ProjectsModule(scope: ModuleScope) {
 
 @Composable
 private fun Note(text: String, color: Color) =
-    Text(text, color = color, fontSize = 11.sp, modifier = Modifier.padding(start = 26.dp, top = 6.dp))
+    Text(text, color = color, fontSize = 15.sp, modifier = Modifier.padding(start = 26.dp, top = 8.dp))
 
 @Composable
 private fun Threads(b: Trinity.Board, scope: ModuleScope, rowH: androidx.compose.ui.unit.Dp, tap: (Modifier, () -> Unit) -> Modifier) {
@@ -132,29 +133,29 @@ private fun Threads(b: Trinity.Board, scope: ModuleScope, rowH: androidx.compose
         Lanes.forEach { (lane, label) ->
             val list = sorted.filter { (if (it.lane in setOf("wait", "doing", "todo", "done")) it.lane else "todo") == lane }
             if (list.isEmpty()) return@forEach
-            Text("$label ${list.size}", color = if (lane == "wait") Wait else p.fgDim, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp, bottom = 1.dp))
+            Text("$label ${list.size}", color = if (lane == "wait") Wait else p.fgDim, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp, bottom = 2.dp))
             list.forEach { t ->
                 Row(
                     tap(Modifier.fillMaxWidth().heightIn(min = rowH).height(androidx.compose.foundation.layout.IntrinsicSize.Min)) { open("${b.url}?thread=${android.net.Uri.encode(t.id)}") },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Box(Modifier.width(2.dp).fillMaxHeight().padding(vertical = 4.dp).background(if (lane == "wait") Wait else p.fgDim.copy(alpha = 0.5f)))
-                    Spacer(Modifier.width(8.dp))
-                    Column(Modifier.weight(1f).padding(vertical = 3.dp)) {
-                        Text(t.title.ifBlank { "（題なし）" }, color = p.fg, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Box(Modifier.width(4.dp).fillMaxHeight().padding(vertical = 4.dp).background(if (lane == "wait") Wait else p.fgDim.copy(alpha = 0.5f)))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                        Text(t.title.ifBlank { "（題なし）" }, color = p.fg, fontSize = 17.sp, lineHeight = 22.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         if (lane == "wait" && t.ask.isNotBlank())
-                            Text(t.ask, color = p.fgDim, fontSize = 10.sp, lineHeight = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(t.ask, color = p.fgDim, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         }
         val done = b.threads.count { it.lane == "done" }
         Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (done > 0) Text("完了 $done", color = p.fgDim, fontSize = 10.sp)
+            if (done > 0) Text("完了 $done", color = p.fgDim, fontSize = 14.sp)
             Spacer(Modifier.weight(1f))
             if (b.url.isNotBlank()) Text(
-                "プロジェクトを開く", color = p.fgDim, fontSize = 10.sp,
-                modifier = tap(Modifier, { open(b.url) }).padding(vertical = 4.dp, horizontal = 2.dp),
+                "プロジェクトを開く", color = p.fg, fontSize = 15.sp,
+                modifier = tap(Modifier, { open(b.url) }).padding(vertical = 12.dp, horizontal = 8.dp),
             )
         }
     }

@@ -20,6 +20,9 @@ enum class Face { COVER, MAIN, COVER_WIDE, SIDE }
 enum class Page {
     PRIVATE, WORK, TASK, DRIVE;
 
+    /** 画面に出す名前。保存のキー(name)は変えない。TASK は 2026-12-06 から Claude 専用のページ */
+    val label: String get() = if (this == TASK) "CLAUDE" else name
+
     fun next(): Page = entries[(ordinal + 1) % entries.size]
     fun prev(): Page = entries[(ordinal - 1 + entries.size) % entries.size]
 }
