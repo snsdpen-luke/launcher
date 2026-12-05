@@ -15,10 +15,13 @@ enum class Face { COVER, MAIN, COVER_WIDE, SIDE }
 /**
  * ユーザーが横スワイプで切り替えるページ(用途)。順にループする。
  * DRIVE も特別な画面ではなく、同じグリッドの 1 ページ。専用計器はモジュールとして足す。
- * TASK だけはグリッドを持たず、全面が Trinity の「秘書とタスク」(WebView、ui/TrinityPage.kt)。v0.38
+ * TASK も v0.40 から同じグリッド。主役はプロジェクト一覧の部品(projects)。Trinity の「秘書とタスク」は部品の見出しから上に重ねて開く
  */
 enum class Page {
     PRIVATE, WORK, TASK, DRIVE;
+
+    /** 画面に出す名前。保存のキー(name)は変えない。TASK は 2026-12-06 から Claude 専用のページ */
+    val label: String get() = if (this == TASK) "CLAUDE" else name
 
     fun next(): Page = entries[(ordinal + 1) % entries.size]
     fun prev(): Page = entries[(ordinal - 1 + entries.size) % entries.size]
@@ -40,8 +43,8 @@ val CoverGrid = GridSpec(cols = 16, rows = 24)
 val MainGrid = GridSpec(cols = 16, rows = 24)   // v24: カバーと同じ形。配置は独立
 /** カバー横: マスの大きさは縦と同じ(876x555dp → 26x15) */
 val CoverWideGrid = GridSpec(cols = 26, rows = 15)
-/** メインの空いた側のパネル: 高さはカバー縦と同じ 24 行、幅は残り */
-val SideGrid = GridSpec(cols = 14, rows = 24)
+/** メインの右側のパネル: 高さはカバー縦と同じ 24 行。左 16 列と合わせて開いた画面(1088dp)を溝なしで埋める 18 列(2026-11-01 14 → 18) */
+val SideGrid = GridSpec(cols = 18, rows = 24)
 
 fun gridFor(face: Face): GridSpec = when (face) {
     Face.COVER -> CoverGrid

@@ -49,14 +49,14 @@ data class Palette(
 
 /** WORK: 暖かい白基調・黒文字。アイコンもモノクロ */
 val WorkPalette = Palette(
-    bg = Color(0xFFF7F5F0),
+    bg = Color(0xFFF4F5F7),
     fg = Color(0xFF1A1A1A),
-    fgDim = Color(0xFF8A857D),
-    line = Color(0xFFD9D4CA),
+    fgDim = Color(0xFF858A91),
+    line = Color(0xFFD8DBE0),
     accent = Color(0xFF1A1A1A),
     isLight = true,
     monoIcons = false,  // 色付き(モノクロは試したが色付きに戻した 2026-09-22)
-    floor = listOf(Color(0xFFF9F7F2), Color(0xFFF7F5F0), Color(0xFFF5F3ED), Color(0xFFF3F1EB), Color(0xFFF1EFE8)),   // 極薄。紙にほぼ見えない程度
+    floor = listOf(Color(0xFFF7F8FA), Color(0xFFF4F5F7), Color(0xFFF3F4F6), Color(0xFFF1F2F5), Color(0xFFEEF0F3)),   // 極薄。紙にほぼ見えない程度
     blockEmpty = Color(0x14000000),
     meterColors = mapOf(   // 白い紙になじむ薄い 4 色(強調しない)
         "battery" to Color(0xFFA9C48E),
@@ -185,7 +185,7 @@ fun nextTheme(page: Page, variant: String?): String {
 
 val LocalPalette = staticCompositionLocalOf { NaturePalette }
 
-val GridGap = 4.dp
+val GridGap = 2.dp   // 2026-11-01 4dp から半分に（1/3 は細すぎてブロックが溶けた）
 
 /**
  * 書体：IBM Plex Sans JP（res/font、SIL OFL 1.1。条件の文は assets/licenses と repo の licenses/ に同梱）に「詰め組み」(palt) をかける。

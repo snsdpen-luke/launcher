@@ -114,7 +114,7 @@ fun LauncherApp(surface: Surface) {
     val coroutineScope = rememberCoroutineScope()
     val apps by store.apps.collectAsStateWithLifecycle()
     val layout by store.layout.collectAsStateWithLifecycle()
-    val page by store.page.collectAsStateWithLifecycle()
+    val storedPage by store.page.collectAsStateWithLifecycle()
     val themes by store.themes.collectAsStateWithLifecycle()
     val notifCounts by NotifListener.counts.collectAsStateWithLifecycle()
 
@@ -122,15 +122,28 @@ fun LauncherApp(surface: Surface) {
     val isWide = LocalConfiguration.current.smallestScreenWidthDp >= 600
     val isLandscape = LocalConfiguration.current.screenWidthDp > LocalConfiguration.current.screenHeightDp
     val face0 = faceOf(surface, isWide, isLandscape)
-    // メイン(開いた時)は左に MAIN(独立した配置。カバーと同じ形)、右に SIDE(窓の置き場)を並べる
+    // DRIVE はカバー専用(2026-11-01 剛さん「メイン画面のドライブモードは要らない」)。開いた画面では飛ばし、DRIVE 中に開いたら PRIVATE を見せる。
+    // 覚えているページ自体は変えないので、閉じればカバーは DRIVE のまま
+    val page = if (face0 == Face.MAIN && storedPage == com.snsdpen.launcher.model.Page.DRIVE) com.snsdpen.launcher.model.Page.PRIVATE else storedPage
+    // メイン(開いた時)は左に MAIN、右に SIDE(窓の置き場)を並べる。
+    // 左はカバーの配置をそのまま出す(2026-11-01 剛さん「開いたら左にカバーと同じ物」)。描き方は MAIN、読み書きは COVER
     val split = face0 == Face.MAIN
     val face = face0
+    val dataFace = if (split) Face.COVER else face
     val spec = gridFor(face)
     // 選択中のモジュールがどちらのグリッドの物か(追加・削除の宛先)
-    var selectedFace by remember { mutableStateOf(Face.MAIN) }
+    var selectedFace by remember { mutableStateOf(dataFace) }
     // サイドパネルの画面上の矩形(px)。無ければ画面の右半分
     var sideBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
     val activeFace = if (split) selectedFace else face
+    // アプリの開き方: 開いたホーム(MAIN)では右の板いっぱいのポップアップ窓で開く。分割にはしない(2026-11-01 剛さん。
+    // ホームは分割に入れず、写しの窓を左に立てる案は「見せかけ」として捨てた)。並べ直しは剛さんが手で行う。カバーは全面
+    val open: (com.snsdpen.launcher.data.AppEntry) -> Unit = { app ->
+        if (split) {
+            val dm = context.resources.displayMetrics
+            launchApp(context, app, sideBounds ?: android.graphics.Rect(dm.widthPixels / 2, 0, dm.widthPixels, dm.heightPixels))
+        } else launchApp(context, app)
+    }
 
     // 復帰時: アプリ一覧を読み直し、外部データ(予定)の再読込を合図する
     var refreshTick by remember { mutableStateOf(0) }
@@ -173,6 +186,10 @@ fun LauncherApp(surface: Surface) {
     var labelDialog by remember { mutableStateOf<LabelDef?>(null) }
     /** id 空 = 新規 */
     var linkDialog by remember { mutableStateOf<LinkDef?>(null) }
+    /** Trinity(秘書とタスク)の画面を TASK の上に重ねて出しているか。戻る・横スワイプで閉じる */
+    var trinityOpen by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(page) { if (page != com.snsdpen.launcher.model.Page.TASK) trinityOpen = false }
+    BackHandler(enabled = trinityOpen) { trinityOpen = false }
     // 直前のページ移動の向き(アニメの向きに使う)
     var forward by remember { mutableStateOf(true) }
 
@@ -188,20 +205,9 @@ fun LauncherApp(surface: Surface) {
     val onEvent: (ModuleEvent) -> Unit = { e ->
         when (e) {
             is ModuleEvent.OpenFolder -> openFolderId = e.id
-            is ModuleEvent.Launch -> launchApp(context, e.app)
+            is ModuleEvent.Launch -> open(e.app)
             is ModuleEvent.MediaControl -> com.snsdpen.launcher.data.MediaNow.control(e.pkg, e.action)
-            is ModuleEvent.LaunchInPane -> {
-                val dm = context.resources.displayMetrics
-                val pane = sideBounds ?: android.graphics.Rect(dm.widthPixels / 2, 0, dm.widthPixels, dm.heightPixels)
-                // 窓はアプリの行(panel)が並ぶ高さより下に出す。行が隠れず、押し直せる。残りが 4 割未満なら全面
-                val sideSpec = gridFor(Face.SIDE)
-                val gapPx = 4f * dm.density
-                val cellPx = (pane.height() - gapPx * (sideSpec.rows - 1)) / sideSpec.rows
-                val lowestPanelRow = layout?.placed(Face.SIDE, page).orEmpty().filter { r -> r.ref.startsWith("panel:") }.maxOfOrNull { r -> r.row + r.rowSpan } ?: 0
-                val top = pane.top + (lowestPanelRow * (cellPx + gapPx)).toInt()
-                val bounds = if (lowestPanelRow > 0 && pane.bottom - top >= pane.height() * 0.4f) android.graphics.Rect(pane.left, top, pane.right, pane.bottom) else pane
-                launchApp(context, e.app, bounds)
-            }
+            is ModuleEvent.LaunchInPane -> open(e.app)
             is ModuleEvent.OpenIntent -> runCatching {
                 context.startActivity(e.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
@@ -227,7 +233,10 @@ fun LauncherApp(surface: Surface) {
             is ModuleEvent.ToggleTask -> store.update { it.toggleTask(e.id) }
             is ModuleEvent.EditTask -> editingTaskId = e.id
             ModuleEvent.ClearDoneTasks -> store.update { it.clearDoneTasks() }
-            ModuleEvent.OpenTrinity -> { forward = true; com.snsdpen.launcher.data.AutoPage.markManual(context); store.setPage(com.snsdpen.launcher.model.Page.TASK) }
+            ModuleEvent.OpenTrinity -> {
+                if (page != com.snsdpen.launcher.model.Page.TASK) { forward = true; com.snsdpen.launcher.data.AutoPage.markManual(context); store.setPage(com.snsdpen.launcher.model.Page.TASK) }
+                trinityOpen = true
+            }
         }
     }
 
@@ -236,7 +245,9 @@ fun LauncherApp(surface: Surface) {
     val goPage = rememberUpdatedState<(Boolean) -> Unit> { next ->
         forward = next
         com.snsdpen.launcher.data.AutoPage.markManual(context)
-        store.setPage(if (next) pageLatest.value.next() else pageLatest.value.prev())
+        var to = if (next) pageLatest.value.next() else pageLatest.value.prev()
+        if (to == com.snsdpen.launcher.model.Page.DRIVE && isWide) to = if (next) to.next() else to.prev()
+        store.setPage(to)
     }
     val openDrawer = rememberUpdatedState { drawerOpen = true }
     // 指についてくる横ずれ(px)。離したら、ページを変える(今の画面を外へ出し、次の画面を反対側から入れる)か、元へ戻す
@@ -288,11 +299,9 @@ fun LauncherApp(surface: Surface) {
                     // 横スワイプ=ページ切替(ループ)、上スワイプ=ドロワー。編集モード中は付けない。
                     // 2026-10-25: 指に合わせて画面が左右についてくる。画面幅の3割を超えるか、速く払えばページが変わる。手前で離せば戻る
                     // (前は 100px≒4mm 動かしただけで切り替わり、敏感すぎた)。
-                    // TASK は縦を取らない(Trinity の WebView が縦にスクロールするため)。ページ送りは必ずランチャー自身が受ける
-                    // (Trinity に頼ると、Mac に届かないとき TASK から出られなくなる。2026-10-25 外出先で閉じ込められた)
+                    // ページ送りは必ずランチャー自身が受ける(Trinity に頼ると、Mac に届かないとき TASK から出られなくなる。2026-10-25 外出先で閉じ込められた)
                     if (editMode) Modifier
                     else Modifier.pointerInput(page) {
-                        val isTask = page == com.snsdpen.launcher.model.Page.TASK
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
                             val vt = androidx.compose.ui.input.pointer.util.VelocityTracker()
@@ -309,7 +318,7 @@ fun LauncherApp(surface: Surface) {
                                 // 横がはっきり大きいときだけ横の操作とみなす(斜めのなぞりでページが変わらないように)
                                 if (mode == 0 && (abs(dx) > slop || abs(dy) > slop)) mode = if (abs(dx) > abs(dy) * 1.5f) 1 else 2
                                 if (mode == 1) { ch.consume(); val x = dx * 0.9f; swipeScope.launch { swipeX.snapTo(x) } }
-                                else if (mode == 2 && !isTask) ch.consume()
+                                else if (mode == 2) ch.consume()
                             }
                             when (mode) {
                                 1 -> {
@@ -318,7 +327,7 @@ fun LauncherApp(surface: Surface) {
                                     val fling = abs(v) > 1800f && abs(dx) > swipeW * 0.12f && (v < 0) == (dx < 0)
                                     if (far || fling) commitSwipe(dx < 0) else cancelSwipe()
                                 }
-                                2 -> if (!isTask && dy < -DRAWER_SWIPE_PX) openDrawer.value()
+                                2 -> if (dy < -DRAWER_SWIPE_PX) openDrawer.value()
                             }
                         }
                     }
@@ -339,7 +348,7 @@ fun LauncherApp(surface: Surface) {
             ) { p ->
                 PageTheme(p, themes[p]) {
                 HomeScreen(
-                    placed = state.resolved(face, p, surface),
+                    placed = state.resolved(dataFace, p, surface),
                     spec = spec,
                     face = face,
                     page = p,
@@ -348,7 +357,7 @@ fun LauncherApp(surface: Surface) {
                     apps = apps,
                     editMode = editMode,
                     selectedRef = selectedRef,
-                    onSelect = { selectedRef = it; selectedFace = face },
+                    onSelect = { selectedRef = it; selectedFace = dataFace },
                     onEnterEdit = { editMode = true; selectedRef = null },
                     onExitEdit = { editMode = false; selectedRef = null },
                     onAdd = { addSheet = true },
@@ -362,8 +371,8 @@ fun LauncherApp(surface: Surface) {
                     onOpenQuick = { quickPanel = true },
                     onEvent = onEvent,
                     notifCounts = notifCounts,
-                    onArrange = { refs -> store.update { it.withPlaced(face, p, refs) } },
-                    onResize = { ref, w, h -> store.update { it.resizeRef(face, p, ref, w, h) } },
+                    onArrange = { refs -> store.update { it.withPlaced(dataFace, p, refs) } },
+                    onResize = { ref, w, h -> store.update { it.resizeRef(dataFace, p, ref, w, h) } },
                     side = if (split) HomePane(
                         face = Face.SIDE, spec = gridFor(Face.SIDE), placed = state.resolved(Face.SIDE, p, surface),
                         onSelect = { selectedRef = it; selectedFace = Face.SIDE },
@@ -377,6 +386,7 @@ fun LauncherApp(surface: Surface) {
         }
 
         PageTheme(page, themes[page]) {
+        if (trinityOpen) com.snsdpen.launcher.ui.TrinityOverlay(onClose = { trinityOpen = false })
         openFolderId?.let { id ->
             val folder = state.folders.firstOrNull { it.id == id }
             if (folder == null) {
