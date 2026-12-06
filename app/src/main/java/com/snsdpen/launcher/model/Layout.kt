@@ -112,13 +112,13 @@ data class LayoutState(
  * 11: 床の色番号を metric ごとに振り直す(配色の blocks と対応)
  * 16: NTF / MEM / STO のブロック計測を消す(文字表示は残す)
  * 17: 並びを BAT | SIG | WIFI | BT に(WIFI と SIG の位置を入れ替え)\n * 18: 時計を 1 行に(数字の高さ = マス、秒・日付・曜日を右に 1 行で)\n * 19: カバー横(COVER_WIDE 26x15)とメインの側パネル(SIDE 7x24)を追加。横は縦の配置を詰めて生成、SIDE は予定 + タスク
- * 20: 横の自動配置を幅 8 の縦の帯に流す方式に(見出しと中身の並びを保つ)\n * 21: 20 の流す順を「元の左の列 → 右の列」に\n * 22: SIDE を 14x24 に(メインの残り幅いっぱい)。配置は作り直し\n * 23: SIDE の上 2 行にアプリ 4 本(Chrome / Gmail / LINE / マップ)。窓はその下に開く\n * 24: MAIN を 16x24 の独立した左パネルに(初回はカバーの写し)。左のアプリをタップすると右に窓。SIDE は予定 + タスクだけ\n * 25: DRIVE を組み直す。時計 + YouTube / Spotify / マップの生きたタイル 3 枚(縦 16x5、横 8x8)。下は明るさ・音量用に空ける\n * 26: DRIVE の下に明るさ・音量のスライダー(slider:brightness / slider:volume、幅いっぱい 2 行ずつ)\n * 27: DRIVE の時計の右に BAT | SIG | WIFI | BT(他のページと同じ 2 マスずつ)\n * 28: WORK の計測を文字表示からブロック表示に。並びは BAT | SIG | WIFI | BT\n * 29: 右下の 1 マスを隠しボタンの予約席に。かかっている物は幅(無理なら高さ)を 1 縮める。1x1 は空きへ移す\n * 30: 次の予定(next)を PRIVATE / DRIVE の時計の下に、授業タイマー(timer)を WORK の空きに置く\n * 31: TASK をグリッドのページに。時計(上 1 行)とプロジェクト一覧(projects、幅いっぱい・残りの高さ。最下段は予約席のため空ける)。SIDE はそのまま\n * 32: TASK を CLAUDE ページに。時計の下に大きなボタン 2 つ(claude: Claude Code / Claude)、残りをプロジェクト一覧\n * 33: CLAUDE ページの上半分を Claude Duet(返信待ちつき)+ Claude Code に、下半分をプロジェクト一覧に\n * 34: 右下の予約席をやめる(隠しボタンは下の段へ)。DRIVE の明るさ・音量を同じ幅(幅いっぱい)に
+ * 20: 横の自動配置を幅 8 の縦の帯に流す方式に(見出しと中身の並びを保つ)\n * 21: 20 の流す順を「元の左の列 → 右の列」に\n * 22: SIDE を 14x24 に(メインの残り幅いっぱい)。配置は作り直し\n * 23: SIDE の上 2 行にアプリ 4 本(Chrome / Gmail / LINE / マップ)。窓はその下に開く\n * 24: MAIN を 16x24 の独立した左パネルに(初回はカバーの写し)。左のアプリをタップすると右に窓。SIDE は予定 + タスクだけ\n * 25: DRIVE を組み直す。時計 + YouTube / Spotify / マップの生きたタイル 3 枚(縦 16x5、横 8x8)。下は明るさ・音量用に空ける\n * 26: DRIVE の下に明るさ・音量のスライダー(slider:brightness / slider:volume、幅いっぱい 2 行ずつ)\n * 27: DRIVE の時計の右に BAT | SIG | WIFI | BT(他のページと同じ 2 マスずつ)\n * 28: WORK の計測を文字表示からブロック表示に。並びは BAT | SIG | WIFI | BT\n * 29: 右下の 1 マスを隠しボタンの予約席に。かかっている物は幅(無理なら高さ)を 1 縮める。1x1 は空きへ移す\n * 30: 次の予定(next)を PRIVATE / DRIVE の時計の下に、授業タイマー(timer)を WORK の空きに置く\n * 31: TASK をグリッドのページに。時計(上 1 行)とプロジェクト一覧(projects、幅いっぱい・残りの高さ。最下段は予約席のため空ける)。SIDE はそのまま\n * 32: TASK を CLAUDE ページに。時計の下に大きなボタン 2 つ(claude: Claude Code / Claude)、残りをプロジェクト一覧\n * 33: CLAUDE ページの上半分を Claude Duet(返信待ちつき)+ Claude Code に、下半分をプロジェクト一覧に\n * 34: 右下の予約席をやめる(隠しボタンは下の段へ)。DRIVE の明るさ・音量を同じ幅(幅いっぱい)に\n * 35: CLAUDE ページ(縦)の下 3 行を関連アプリ用に空ける(自分で並べ替えたページは触らない)\n * 36: CLAUDE ページ(縦)のプロジェクト一覧を 8 行までに縮める(下にアプリを置く場所)
  * 12: 通信系(BAT/WIFI/SIG/NTF)を時計の右に集約、MEM/STO は最下段 1 行
  * 13: BT を追加。時計の右に BAT WIFI SIG BT(2 マスずつ、濃さで表す) / NTF(4) MEM STO(2 ずつ)
  * 14: WORK の右上に文字表示の BAT WIFI SIG BT(2 マスずつ)。重なる物は空きへ退ける
  * 15: ボードをやめ、中のリンクを 1 本ずつ link モジュールとして展開
  */
-const val LAYOUT_VERSION = 34
+const val LAYOUT_VERSION = 36
 
 /** 旧版を 1 段ずつ移行する。現版に届かなければ null(作り直し) */
 fun migrateLayout(s0: LayoutState, apps: List<AppEntry> = emptyList()): LayoutState? {
@@ -324,6 +324,27 @@ fun migrateLayout(s0: LayoutState, apps: List<AppEntry> = emptyList()): LayoutSt
             l.copy(refs = l.refs.map { r -> if ((r.ref == REF_BRIGHTNESS || r.ref == REF_VOLUME) && r.col == 0) r.copy(colSpan = cols) else r })
         }).copy(version = 34)
     }
+    if (s.version == 34) {
+        // CLAUDE ページの下 3 行を空ける。自分で並べ替えたページ(時計・Claude・一覧の 3 つ以外が置いてある、または大きさを変えてある)は触らない
+        var t = s
+        for (face in listOf(Face.COVER, Face.MAIN)) {
+            val spec = gridFor(face)
+            val refs = t.placed(face, Page.TASK)
+            val claude = refs.firstOrNull { it.ref == com.snsdpen.launcher.ui.modules.REF_CLAUDE }
+            val projects = refs.firstOrNull { it.ref == com.snsdpen.launcher.ui.modules.REF_PROJECTS }
+            val untouched = refs.size == 3 && claude != null && projects != null &&
+                claude.row == 1 && claude.rowSpan == (spec.rows - 2 + 1) / 2 && projects.row + projects.rowSpan == spec.rows - 1
+            if (untouched) t = t.withPlaced(face, Page.TASK, taskPage(face))
+        }
+        s = t.copy(version = 35)
+    }
+    if (s.version == 35) {
+        // 一覧の行を詰めたので、CLAUDE ページ(縦)のプロジェクト一覧を 8 行までに縮めて、下にアプリを置く場所を作る(縮めるだけ。位置と他の物は触らない)
+        s = s.copy(layouts = s.layouts.map { l ->
+            if (l.page != Page.TASK || (l.face != Face.COVER && l.face != Face.MAIN)) return@map l
+            l.copy(refs = l.refs.map { r -> if (r.ref == com.snsdpen.launcher.ui.modules.REF_PROJECTS && r.rowSpan > TASK_PROJECTS_ROWS) r.copy(rowSpan = TASK_PROJECTS_ROWS) else r })
+        }).copy(version = 36)
+    }
     return s.takeIf { it.version == LAYOUT_VERSION }
 }
 
@@ -433,15 +454,21 @@ fun taskPage(face: Face): List<PlacedRef> {
             PlacedRef(com.snsdpen.launcher.ui.modules.REF_PROJECTS, half, 1, spec.cols - half, h),
         )
     }
-    // 縦: 時計の下の上半分が Claude Duet と Claude Code、下半分がプロジェクト一覧(最下段は予約席)
-    val rest = spec.rows - 2
+    // 縦: 時計の下を Claude Duet + Claude Code と プロジェクト一覧で半分ずつ。下の 3 行は関連アプリのアイコン用に空ける(v35)
+    val rest = spec.rows - 1 - TASK_FREE_ROWS
     val duetH = (rest + 1) / 2
     return listOf(
         clockRef,
         PlacedRef(com.snsdpen.launcher.ui.modules.REF_CLAUDE, 0, 1, spec.cols, duetH),
-        PlacedRef(com.snsdpen.launcher.ui.modules.REF_PROJECTS, 0, 1 + duetH, spec.cols, (rest - duetH).coerceAtLeast(1)),
+        PlacedRef(com.snsdpen.launcher.ui.modules.REF_PROJECTS, 0, 1 + duetH, spec.cols, (rest - duetH).coerceIn(1, TASK_PROJECTS_ROWS)),
     )
 }
+
+/** CLAUDE ページ(縦)のプロジェクト一覧の高さの上限(行)。詰めた行なら 8 件ほどが収まる */
+const val TASK_PROJECTS_ROWS = 8
+
+/** CLAUDE ページ(縦)の下に空けておく行数。関連アプリのアイコンを置く場所 */
+const val TASK_FREE_ROWS = 3
 
 fun defaultLayoutState(apps: List<AppEntry>): LayoutState {
     val folders = buildDefaultFolders(apps)

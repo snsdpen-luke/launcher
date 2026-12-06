@@ -94,7 +94,8 @@ private fun ClaudeArea(scope: ModuleScope) {
     fun openCode() = openOutside(context, android.net.Uri.parse("https://claude.ai/code"))
 
     val p = LocalPalette.current
-    val codeH = (scope.cell + GridGap) * 2 - GridGap
+    // 2026-12-06 剛さん「Claude Code をもう少し小さく」→ 2 マス分から 1.4 マス分へ
+    val codeH = (scope.cell + GridGap) * 1.4f
     // カードの配色では、カードの間を広めに空けて浮いて見せる
     Column(Modifier.fillMaxSize().padding(top = if (p.cards) 6.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(if (p.cards) 12.dp else GridGap)) {
         // ---- Claude Duet(主役) ----
@@ -103,8 +104,8 @@ private fun ClaudeArea(scope: ModuleScope) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // 2026-12-06 剛さん「のっぺりし過ぎ。それぞれのアイコンでアクセントを、やり過ぎずに」→ Duet 本物のアイコンを題の左に
                     if (p.cards) scope.apps.firstOrNull { it.packageName == NotifListener.DUET_PKG }?.let {
-                        com.snsdpen.launcher.data.AppIcon(app = it, size = 46.dp)
-                        Spacer(Modifier.width(12.dp))
+                        com.snsdpen.launcher.data.AppIcon(app = it, size = 64.dp)
+                        Spacer(Modifier.width(14.dp))
                     }
                     Text("Claude Duet", color = Color.White, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
                     Text("開く ›", color = Color.White, fontSize = 17.sp, modifier = if (p.cards) Modifier.background(Color(0xFFB9573A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 6.dp) else Modifier)
@@ -128,11 +129,11 @@ private fun ClaudeArea(scope: ModuleScope) {
             solid(if (p.cards) p.cardFace else p.fg.copy(alpha = 0.09f)),
             solid(if (p.cards) p.cardPressed else p.fg.copy(alpha = 0.22f)),
             radius = if (p.cards) 14.dp else 0.dp, lift = if (p.cards) 6.dp else 0.dp) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Claude Code の顔(ドットのキャラ)を点の代わりに
-                if (p.cards) com.snsdpen.launcher.ui.ClaudeMark(body = Color(0xFFD97757), ink = Color(0xFF1F1E1D), modifier = Modifier.padding(end = 12.dp).width(34.dp).height(34.dp))
-                Text("Claude Code", color = p.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
-                Text("新しい作業 ›", color = if (p.cards) p.fg else p.fgDim, fontSize = 15.sp, modifier = if (p.cards) Modifier.background(p.cardChip, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier)
+                if (p.cards) com.snsdpen.launcher.ui.ClaudeMark(body = Color(0xFFD97757), ink = Color(0xFF1F1E1D), modifier = Modifier.padding(end = 10.dp).width(24.dp).height(24.dp))
+                Text("Claude Code", color = p.fg, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
+                Text("新しい作業 ›", color = if (p.cards) p.fg else p.fgDim, fontSize = 13.sp, modifier = if (p.cards) Modifier.background(p.cardChip, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 3.dp) else Modifier)
             }
         }
     }
