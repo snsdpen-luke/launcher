@@ -76,6 +76,8 @@ val ClaudePalette = Palette(
     gradient = listOf(Color(0xFFEBCBBC), Color(0xFFE4DCD6), Color(0xFFD2D6DE), Color(0xFFBFC9D9)),
     cards = true,
     blockEmpty = Color(0x14000000),
+    // 2026-12-06 剛さん「Claude Code のキャラにうろうろしてほしい。上の方だけでも」→ 空きマス(時計の右・下の空き)を歩く
+    vacantAccents = listOf(Color(0xFFD97757)),
 )
 
 /**
@@ -90,6 +92,7 @@ val ClaudeDarkPalette = Palette(
     accent = Color(0xFFE08A68),
     cards = true,
     blockEmpty = Color(0x24FFFFFF),
+    vacantAccents = listOf(Color(0xFFE08A68)),
 )
 
 /** カードの配色(cards = true のページ用)。明るい配色は白い板、暗い配色は暖かい濃いグレーの板 */

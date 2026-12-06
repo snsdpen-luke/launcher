@@ -42,11 +42,9 @@ import com.snsdpen.launcher.notif.DuetItem
 import com.snsdpen.launcher.notif.NotifListener
 import com.snsdpen.launcher.ui.GridGap
 import com.snsdpen.launcher.ui.LocalPalette
-import com.snsdpen.launcher.ui.openOutside
 import com.snsdpen.launcher.ui.matte
 import com.snsdpen.launcher.ui.cardFace
 import com.snsdpen.launcher.ui.cardPressed
-import com.snsdpen.launcher.ui.cardChip
 
 const val REF_CLAUDE = "claude"
 
@@ -62,7 +60,7 @@ private fun solid(c: Color) = androidx.compose.ui.graphics.SolidColor(c)
 /**
  * CLAUDE ページ(旧 TASK)の上半分(2026-12-06 剛さん「Claude Duet を窓口に。とても押しやすく。返信待ちが見えるように。チャットのボタンは要らない」)。
  * 大きなオレンジの板が Claude Duet: 板を押すとアプリ、中に Duet の通知(返信待ちなど)を並べ、1 件押すとその会話へ。
- * その下の帯が Claude Code(claude.ai/code を Claude アプリで)。押している間は色が変わる
+ * 押している間は色が変わる。Claude Code の帯は 2026-12-06 にやめ、「新しいセッション」はプロジェクト一覧の見出しへ移した
  */
 val ClaudeSpec = ModuleSpec(
     kind = REF_CLAUDE,
@@ -91,11 +89,8 @@ private fun ClaudeArea(scope: ModuleScope) {
         }.toBundle()
         if (runCatching { pi.send(context, 0, null, null, null, null, opts) }.isFailure) openDuet()
     }
-    fun openCode() = openOutside(context, android.net.Uri.parse("https://claude.ai/code"))
 
     val p = LocalPalette.current
-    // 2026-12-06 剛さん「Claude Code をもう少し小さく」→ 2 マス分から 1.4 マス分へ
-    val codeH = (scope.cell + GridGap) * 1.4f
     // カードの配色では、カードの間を広めに空けて浮いて見せる
     Column(Modifier.fillMaxSize().padding(top = if (p.cards) 6.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(if (p.cards) 12.dp else GridGap)) {
         // ---- Claude Duet(主役) ----
@@ -124,18 +119,7 @@ private fun ClaudeArea(scope: ModuleScope) {
                 }
             }
         }
-        // ---- Claude Code ----
-        Pressable(scope, ::openCode, Modifier.fillMaxWidth().height(codeH),
-            solid(if (p.cards) p.cardFace else p.fg.copy(alpha = 0.09f)),
-            solid(if (p.cards) p.cardPressed else p.fg.copy(alpha = 0.22f)),
-            radius = if (p.cards) 14.dp else 0.dp, lift = if (p.cards) 6.dp else 0.dp) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Claude Code の顔(ドットのキャラ)を点の代わりに
-                if (p.cards) com.snsdpen.launcher.ui.ClaudeMark(body = Color(0xFFD97757), ink = Color(0xFF1F1E1D), modifier = Modifier.padding(end = 10.dp).width(24.dp).height(24.dp))
-                Text("Claude Code", color = p.fg, fontSize = 17.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
-                Text("新しい作業 ›", color = if (p.cards) p.fg else p.fgDim, fontSize = 13.sp, modifier = if (p.cards) Modifier.background(p.cardChip, androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 3.dp) else Modifier)
-            }
-        }
+        // Claude Code の帯は 2026-12-06 にやめた(剛さん「なくてもいい」)。新しいセッションはプロジェクト一覧の見出しから
     }
 }
 

@@ -150,6 +150,8 @@ private fun WanderingBlocks(
     gap: androidx.compose.ui.unit.Dp,
     colors: List<androidx.compose.ui.graphics.Color>,
     trail: androidx.compose.ui.graphics.Color,
+    /** true なら、置き直す時にいちばん上の段の空きから始める(CLAUDE ページ用) */
+    startTop: Boolean = false,
 ) {
     val walkers = remember { androidx.compose.runtime.mutableStateListOf<Walker>() }
     var sleeping by remember { mutableStateOf(isSleepTime()) }
@@ -162,7 +164,8 @@ private fun WanderingBlocks(
         // 居場所が空きでなくなっていたら置き直す(タップでやり直す時は今の場所のまま)
         if (walkers.isEmpty() || walkers.any { it.pos !in vacant }) {
             walkers.clear()
-            walkers += Walker(vacant[rnd.nextInt(vacant.size)], emptyList(), 0)
+            val from = if (startTop) vacant.minOf { it.row }.let { top -> vacant.filter { it.row == top } } else vacant
+            walkers += Walker(from[rnd.nextInt(from.size)], emptyList(), 0)
         }
         val set = vacant.map { it.col to it.row }.toSet()
         // ごはんの途中でやり直しになった(配置が変わった等)なら、ごはんは打ち切る
@@ -335,7 +338,7 @@ fun ModuleGrid(
         // 状態は WanderingBlocks の中に閉じる。ここで読むと 0.7 秒ごとに全モジュールが再構成される
         if (!editMode && pal.vacantAccents.isNotEmpty()) {
             val vacant = remember(placed, spec) { vacantCells(placed, spec) }
-            WanderingBlocks(vacant = vacant, cell = cellW, gap = gap, colors = pal.vacantAccents, trail = pal.fg)
+            WanderingBlocks(vacant = vacant, cell = cellW, gap = gap, colors = pal.vacantAccents, trail = pal.fg, startTop = pal.cards)
         }
 
         // ---- 空きセル(編集モードのみ薄く描く。タップで選択解除) ----
