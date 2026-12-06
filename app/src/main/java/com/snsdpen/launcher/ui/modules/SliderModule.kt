@@ -98,7 +98,7 @@ private fun SliderModule(scope: ModuleScope) {
         }
     else Modifier
     // 2026-12-06 剛さん: マットな質感 + 濃淡でメリハリ。地より 1 段暗い溝に、値まで色の帯(左が濃く右が本来の色。同じ色の中の濃淡だけ)
-    val glyph = if (isBrightness) "☀" else "♪"
+    val glyph = if (isBrightness) "BRIGHTNESS" else "VOLUME"   // 2026-12-06 剛さん「アイコンじゃなくて英語表記で」
     val base = lerp(p.backdrop.first(), Color.Black, 0.35f)
     val lip = 0.dp
     val radius = 10.dp
@@ -121,7 +121,7 @@ private fun SliderModule(scope: ModuleScope) {
             }
             if (w > 0f && level < 1f) drawRect(Color.White.copy(alpha = 0.9f), topLeft = Offset(w - 1.5.dp.toPx(), faceH * 0.2f), size = Size(3.dp.toPx(), faceH * 0.6f))
         }
-        Text(glyph, color = Color.White.copy(alpha = 0.92f), fontSize = 22.sp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp, bottom = lip))
+        Text(glyph, color = Color.White.copy(alpha = 0.92f), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = 1.5.sp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp, bottom = lip))
         Text("${Math.round(level * 100)}", color = Color.White.copy(alpha = 0.92f), fontSize = 22.sp,
             fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp, bottom = lip))
     }
