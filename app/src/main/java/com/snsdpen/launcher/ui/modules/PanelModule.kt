@@ -168,7 +168,8 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
     val breathT = androidx.compose.animation.core.rememberInfiniteTransition(label = "breath")
     val breathV by breathT.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
     val breath = if (now?.playing == true) breathV else 0f
-    val face = lerp(lerp(brand, Color(0xFF8A8580), 0.14f), Color.White, 0.06f * breath)
+    // 白い文字がはっきり乗るよう、ブランド色を少し深くする(グレーは混ぜない。黒い地の上で色が濁らない)
+    val face = lerp(lerp(brand, Color.Black, 0.16f), Color.White, 0.05f * breath)
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(CardRadius)
     // 幅の狭い板(WORK の Chat など)は 1 枚のまま、アイコンは名前の横
     val wide = scope.span.w >= 8
@@ -190,10 +191,10 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
                     modifier = Modifier.fillMaxSize(),
                 )
                 // 文字を読めるように下側だけ暗く(光沢ではなく影)
-                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)))))
+                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.88f)))))
             }
             val textInk = if (art != null) Color.White else ink
-            val textDim = textInk.copy(alpha = 0.8f)
+            val textDim = textInk.copy(alpha = 0.94f)
             androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 16.dp else 10.dp, vertical = if (wide) 12.dp else 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!wide && app != null) { AppIcon(app = app, size = scope.cell); Spacer(Modifier.width(8.dp)) }
