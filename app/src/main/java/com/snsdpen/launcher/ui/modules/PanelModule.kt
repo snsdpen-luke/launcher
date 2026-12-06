@@ -16,6 +16,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.animation.core.animateFloat
@@ -172,8 +175,31 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
             .androidx_shadow(shape)
             .clip(shape)
             .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(top, brand, bottom)))
-            .padding(14.dp),
+            .border(1.dp, Color.White.copy(alpha = 0.22f), shape),
     ) {
+        // 平たく見せない重ね: (1) 絵があればぼかして全面に敷く (2) 大きなアイコンを右下に斜めに透かす (3) 左上から光
+        if (art != null) {
+            androidx.compose.foundation.Image(
+                bitmap = art, contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                alpha = 0.55f,
+                modifier = Modifier.fillMaxSize().blur(28.dp),
+            )
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(bottom.copy(alpha = 0.85f), bottom.copy(alpha = 0.25f)))))
+        } else if (app != null) {
+            Box(Modifier.fillMaxSize().clipToBounds()) {
+                AppIcon(
+                    app = app, size = scope.cell * 5.5f,
+                    modifier = Modifier.align(Alignment.BottomEnd).offset(x = scope.cell * 0.9f, y = scope.cell * 1.4f)
+                        .graphicsLayer { rotationZ = -14f; alpha = 0.16f },
+                )
+            }
+        }
+        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.radialGradient(
+            listOf(Color.White.copy(alpha = 0.28f + 0.10f * breath), Color.Transparent),
+            center = androidx.compose.ui.geometry.Offset(0f, 0f), radius = 900f,
+        )))
+        Box(Modifier.fillMaxSize().padding(14.dp)) {
         Row(Modifier.fillMaxSize()) {
             androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight()) {
                 // 見出し: アイコン + 名前
@@ -218,11 +244,12 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
                 )
             }
         }
+        }
     }
 }
 
 /** ホームのアプリのアイコンの倍率(マスに対して) */
-val AppScale = 1.2f
+val AppScale = 1.0f   // 1.2 は縦に並んだアイコンが重なったので戻した(2026-12-06)
 
 /** DRIVE のカードの角(SOFT のカードより少し控えめ) */
 private val CardRadius = 20.dp

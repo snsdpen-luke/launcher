@@ -1,5 +1,9 @@
 package com.snsdpen.launcher.ui.modules
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+
 import com.snsdpen.launcher.ui.tile
 import com.snsdpen.launcher.ui.drawTile
 import androidx.compose.foundation.Canvas
@@ -76,8 +80,7 @@ private fun SliderModule(scope: ModuleScope) {
         if (width <= 0f) return
         val v = (x / width).coerceIn(0f, 1f)
         // 押した所のブロックまで点ける(ブロック単位に丸める)
-        val n = kotlin.math.ceil(v * cols - 0.0001f).toInt().coerceIn(0, cols)
-        level = n.toFloat() / cols
+        level = v
         emit(if (isBrightness) ModuleEvent.SetBrightness(level) else ModuleEvent.SetVolume(level))
     }
     val gesture = if (!scope.editMode) Modifier
@@ -91,22 +94,45 @@ private fun SliderModule(scope: ModuleScope) {
             ) { change, dx -> change.consume(); x += dx; apply(x, size.width.toFloat()) }
         }
     else Modifier
-    Box(Modifier.fillMaxSize().then(gesture)) {
+    // 2026-12-06 剛さん「タイルっぽすぎて面白くない」→ 車の計器のような 1 本のバー。
+    // 暗いガラスの溝に、値まで光る帯(左が暗く右が明るい)。目盛りを刻み、先端に光の点。左に記号、右に数字
+    val glyph = if (isBrightness) "☀" else "♪"
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
+    Box(
+        Modifier.fillMaxSize()
+            .clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Black.copy(alpha = 0.25f))))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
+            .then(gesture),
+    ) {
         Canvas(Modifier.fillMaxSize()) {
-            val g = GridGap.toPx()
-            val cw = (size.width - g * (cols - 1)) / cols
-            val ch = (size.height - g * (rows - 1)) / rows
-            val lit = Math.round(level * cols)
-            val empty = p.blockEmpty ?: p.fg.copy(alpha = 0.15f)
-            for (r in 0 until rows) for (c in 0 until cols) {
-                val on = c < lit
-                // 点いているブロックは左が暗く右が明るい(値が上がるほど明るく見える)。1 段の揺らぎで手貼りに
-                val t = c.toFloat() / (cols - 1).coerceAtLeast(1)
-                val jitter = ((stableHash(c, r, 11) % 5) - 2) * 0.02f
-                val color = if (on) lerp(lerp(shade, Color.Black, 0.35f), shade, (t + jitter).coerceIn(0f, 1f)) else empty
-                drawTile(color, topLeft = Offset(c * (cw + g), r * (ch + g)), size = Size(cw, ch))
+            val w = size.width * level
+            if (w > 0f) {
+                drawRect(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(lerp(shade, Color.Black, 0.55f), shade), startX = 0f, endX = w.coerceAtLeast(1f)),
+                    size = Size(w, size.height),
+                )
+                // 帯の上半分に光沢
+                drawRect(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), endY = size.height * 0.55f),
+                    size = Size(w, size.height * 0.55f),
+                )
+                // 先端の光
+                drawCircle(
+                    androidx.compose.ui.graphics.Brush.radialGradient(listOf(shade.copy(alpha = 0.9f), Color.Transparent), center = Offset(w, size.height / 2), radius = size.height * 0.9f),
+                    radius = size.height * 0.9f, center = Offset(w, size.height / 2),
+                )
+                drawRect(Color.White.copy(alpha = 0.85f), topLeft = Offset(w - 1.5.dp.toPx(), size.height * 0.18f), size = Size(3.dp.toPx(), size.height * 0.64f))
+            }
+            // 目盛り(10 等分。5 は長く)
+            for (k in 1 until 10) {
+                val x = size.width * k / 10f
+                val len = if (k == 5) 0.30f else 0.16f
+                drawRect(Color.White.copy(alpha = 0.22f), topLeft = Offset(x - 0.5.dp.toPx(), size.height * (1f - len)), size = Size(1.dp.toPx(), size.height * len))
             }
         }
-        Text(label, color = p.fg.copy(alpha = 0.85f), fontSize = 7.sp, lineHeight = 8.sp, modifier = Modifier.align(Alignment.BottomStart).padding(3.dp))
+        Text(glyph, color = Color.White.copy(alpha = 0.92f), fontSize = 22.sp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp))
+        Text("${Math.round(level * 100)}", color = Color.White.copy(alpha = 0.92f), fontSize = 22.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp))
     }
 }
