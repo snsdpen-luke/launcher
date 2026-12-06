@@ -99,18 +99,19 @@ val WorkPalette = Palette(
 
 /** DRIVE: 濃紺の地に高コントラストの系列色。運転中に読める明るさを優先 */
 val DrivePalette = Palette(
-    bg = Color(0xFF15171A),       // 濃いグレー(壁のモザイクの地)
+    // 2026-12-06 剛さん「背景は黒に。ドライブモードだから情報をはっきり。フォントを大きくすればいいわけじゃない」
+    // → 地は真っ黒、薄い文字は明るいグレーに、計測の色は彩度を戻す(黒の上で色の差がはっきり出る)
+    bg = Color(0xFF000000),
     fg = Color(0xFFFFFFFF),
-    fgDim = Color(0xFF9AA0A6),
-    line = Color(0xFF2A2E33),
+    fgDim = Color(0xFFD2D6DA),
+    line = Color(0xFF3A3F45),
     accent = Color(0xFFFFB020),   // 琥珀
-    blockEmpty = Color(0x1FFFFFFF),
-    floor = listOf(Color(0xFF26292E), Color(0xFF212429), Color(0xFF1C1F23), Color(0xFF181B1F), Color(0xFF131518)),   // 上が明るく下が暗い
-    meterColors = mapOf(   // 壁のグレーになじむよう彩度を落とす
-        "battery" to Color(0xFF7FA35A),
-        "signal" to Color(0xFF8E80AE),
-        "wifi" to Color(0xFFB9A85A),
-        "bluetooth" to Color(0xFF6A95A8),
+    blockEmpty = Color(0x38FFFFFF),
+    meterColors = mapOf(
+        "battery" to Color(0xFF8BD14F),
+        "signal" to Color(0xFFB7A2FF),
+        "wifi" to Color(0xFFFFD54F),
+        "bluetooth" to Color(0xFF5CC8F5),
     ),
     series = listOf(
         Color(0xFFFFB020),        // 琥珀
