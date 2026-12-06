@@ -57,8 +57,9 @@ val SliderSpec = ModuleSpec(
     content = { SliderModule(it) },
 )
 
-private val BrightnessShade = Color(0xFFFFB020)   // 琥珀
-private val VolumeShade = Color(0xFFFF6A3D)       // 橙寄りの赤(明るさの琥珀と見分けやすく)
+// 2026-12-06 剛さん「明るさはもっと黄色っぽく、音量は紫とかに」
+private val BrightnessShade = Color(0xFFFFD21F)   // 黄
+private val VolumeShade = Color(0xFF9B6BFF)       // 紫
 
 @Composable
 private fun SliderModule(scope: ModuleScope) {
