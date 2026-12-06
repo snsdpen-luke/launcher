@@ -188,14 +188,17 @@ val LocalPalette = staticCompositionLocalOf { NaturePalette }
 val GridGap = 2.dp   // 2026-11-01 4dp から半分に（1/3 は細すぎてブロックが溶けた）
 
 /**
- * 書体：IBM Plex Sans JP（res/font、SIL OFL 1.1。条件の文は assets/licenses と repo の licenses/ に同梱）に「詰め組み」(palt) をかける。
- * 2026-10-24 剛さんが見本で B に決めた（A＝端末の Noto から変更）。太さは Regular / Medium / Bold の3つだけ入れている。
+ * 書体：Murecho（res/font/murecho.ttf、可変フォント1本。SIL OFL 1.1。条件の文は assets/licenses と repo の licenses/ に同梱）に「詰め組み」(palt) をかける。
+ * 2026-12-06 剛さんが6種の見本から選んだ（直線的で少し硬め）。それまでは IBM Plex Sans JP（2026-10-24 決定。ファイルは res/font に残してある）。
  * 時計など TextMeasurer で自分で描く文字は対象外(数字の高さを測って合わせているため)。
  */
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun murecho(w: Int) = androidx.compose.ui.text.font.Font(
+    com.snsdpen.launcher.R.font.murecho, androidx.compose.ui.text.font.FontWeight(w),
+    variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(w)),
+)
 val AppFontFamily: androidx.compose.ui.text.font.FontFamily? = androidx.compose.ui.text.font.FontFamily(
-    androidx.compose.ui.text.font.Font(com.snsdpen.launcher.R.font.ibm_plex_sans_jp_regular, androidx.compose.ui.text.font.FontWeight.Normal),
-    androidx.compose.ui.text.font.Font(com.snsdpen.launcher.R.font.ibm_plex_sans_jp_medium, androidx.compose.ui.text.font.FontWeight.Medium),
-    androidx.compose.ui.text.font.Font(com.snsdpen.launcher.R.font.ibm_plex_sans_jp_bold, androidx.compose.ui.text.font.FontWeight.Bold),
+    murecho(400), murecho(500), murecho(600), murecho(700),
 )
 
 /** 全部の Text に効く既定の文字設定(書体＋詰め組み)。色や大きさは各所が指定する */
