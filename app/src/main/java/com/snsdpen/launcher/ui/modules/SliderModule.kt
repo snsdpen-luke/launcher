@@ -1,6 +1,6 @@
 package com.snsdpen.launcher.ui.modules
 
-import com.snsdpen.launcher.ui.drawKeycap
+import com.snsdpen.launcher.ui.drawSolid
 import androidx.compose.ui.graphics.drawscope.clipRect
 
 import androidx.compose.ui.draw.clip
@@ -97,24 +97,27 @@ private fun SliderModule(scope: ModuleScope) {
             ) { change, dx -> change.consume(); x += dx; apply(x, size.width.toFloat()) }
         }
     else Modifier
-    // 2026-12-06 剛さん「タイルっぽすぎる」「マットに、キーボードのように」→ 横長のキー 1 本(スペースキー)。
-    // 暗いマットなキーの天面を、値まで単色で塗る。目盛りと先端の白い線だけ。光沢や光は付けない
+    // 2026-12-06 剛さん: マットな質感 + 濃淡でメリハリ。地より 1 段暗い溝に、値まで色の帯(左が濃く右が本来の色。同じ色の中の濃淡だけ)
     val glyph = if (isBrightness) "☀" else "♪"
-    val base = lerp(p.backdrop.first(), p.fg, 0.14f)
-    val lip = com.snsdpen.launcher.ui.TileLip * 2
-    val radius = 8.dp
+    val base = lerp(p.backdrop.first(), Color.Black, 0.35f)
+    val lip = 0.dp
+    val radius = 10.dp
     Box(Modifier.fillMaxSize().then(gesture)) {
         Canvas(Modifier.fillMaxSize()) {
-            val r = radius.toPx(); val l = lip.toPx()
-            drawKeycap(base, Offset.Zero, size, r, l)
+            val r = radius.toPx()
+            drawSolid(base, Offset.Zero, size, r)
             val w = size.width * level
-            if (w > 0f) clipRect(right = w) { drawKeycap(shade, Offset.Zero, size, r, l) }
-            val faceH = size.height - l
-            // 目盛り(10 等分。5 は長く)
+            if (w > 0f) clipRect(right = w) {
+                drawRoundRect(
+                    androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(lerp(shade, Color.Black, 0.38f), shade), startX = 0f, endX = w.coerceAtLeast(1f)),
+                    size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
+                )
+            }
+            val faceH = size.height
             for (k in 1 until 10) {
                 val x = size.width * k / 10f
                 val len = if (k == 5) 0.30f else 0.16f
-                drawRect(Color.Black.copy(alpha = 0.28f), topLeft = Offset(x - 0.5.dp.toPx(), faceH * (1f - len)), size = Size(1.dp.toPx(), faceH * len))
+                drawRect(Color.White.copy(alpha = 0.18f), topLeft = Offset(x - 0.5.dp.toPx(), faceH * (1f - len)), size = Size(1.dp.toPx(), faceH * len))
             }
             if (w > 0f && level < 1f) drawRect(Color.White.copy(alpha = 0.9f), topLeft = Offset(w - 1.5.dp.toPx(), faceH * 0.2f), size = Size(3.dp.toPx(), faceH * 0.6f))
         }

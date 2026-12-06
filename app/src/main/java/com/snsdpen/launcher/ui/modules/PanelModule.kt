@@ -1,7 +1,7 @@
 package com.snsdpen.launcher.ui.modules
 
 import com.snsdpen.launcher.ui.tile
-import com.snsdpen.launcher.ui.keycap
+import com.snsdpen.launcher.ui.matte
 import com.snsdpen.launcher.ui.drawTile
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -168,18 +168,22 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
     val breathT = androidx.compose.animation.core.rememberInfiniteTransition(label = "breath")
     val breathV by breathT.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
     val breath = if (now?.playing == true) breathV else 0f
-    // 2026-12-06 剛さん「グラデーションが強すぎる。マットな単色で、キーボードのように」→ 大きなキーキャップ 1 個:
-    // ブランド色を少し落ち着かせた単色の天面 + 下に濃い側面。再生中は天面がわずかに明るく呼吸する
+    // 2026-12-06 剛さん「マットな質感で、グラデーションと影でメリハリを。光沢なし、でものっぺりさせない」→
+    // 落ち着かせたブランド色のマットな板(同系色の濃淡 + 落ち影)。左に 1 段濃い面を塗り分けて大きなアイコンを置く
     val face = lerp(lerp(brand, Color(0xFF8A8580), 0.14f), Color.White, 0.06f * breath)
-    Box(Modifier.fillMaxSize().keycap(face, CardRadius, CardLip)) {
-        Box(Modifier.fillMaxSize().padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 12.dp + CardLip)) {
+    Box(Modifier.fillMaxSize().matte(face, CardRadius, 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(CardRadius))) {
+        Row(Modifier.fillMaxSize()) {
+            // 幅の狭い板(WORK の Chat など)では濃い面を作らず、アイコンは名前の横に
+            val wide = scope.span.w >= 8
+            if (wide) Box(Modifier.fillMaxHeight().aspectRatio(0.8f, matchHeightConstraintsFirst = true).background(com.snsdpen.launcher.ui.deepTone(face, 0.26f)), contentAlignment = Alignment.Center) {
+                if (app != null) AppIcon(app = app, size = scope.cell * 1.9f) else Marker(dim)
+            }
+        Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = if (wide) 14.dp else 10.dp, vertical = if (wide) 12.dp else 8.dp)) {
         Row(Modifier.fillMaxSize()) {
             androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight()) {
-                // 見出し: アイコン + 名前
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (app != null) AppIcon(app = app, size = scope.cell * 1.2f) else Marker(dim)
-                    Spacer(Modifier.width(10.dp))
-                    Text(name, color = ink, fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (!wide && app != null) { AppIcon(app = app, size = scope.cell); Spacer(Modifier.width(8.dp)) }
+                    Text(name, color = ink, fontSize = if (wide) 20.sp else 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(top = 6.dp), contentAlignment = Alignment.BottomStart) {
                     androidx.compose.foundation.layout.Column {
@@ -216,6 +220,7 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                 )
             }
+        }
         }
         }
     }
