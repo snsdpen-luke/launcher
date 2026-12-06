@@ -63,7 +63,7 @@ val ProjectsSpec = ModuleSpec(
     content = { ProjectsModule(it) },
 )
 
-private val HeaderH = 34.dp
+private val HeaderH = 26.dp
 private val WaitOrange = com.snsdpen.launcher.ui.NotifOrange
 private val Lanes = listOf("wait" to "返信待ち", "doing" to "作業中", "todo" to "未着手")
 
@@ -83,10 +83,11 @@ private fun ProjectsModule(scope: ModuleScope) {
     // CLAUDE の配色では、角の丸い半透明の白い板に載せ、返信待ちは Claude の色
     val Wait = if (p.cards) p.accent else WaitOrange
     val panel = if (p.cards) Modifier
-        .padding(top = 10.dp)
+        .padding(top = 8.dp)
         .matte(p.cardFace, 14.dp, 6.dp)   // マットな板(濃淡 + 落ち影)
         .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-        .padding(horizontal = 6.dp, vertical = 6.dp) else Modifier
+        .padding(horizontal = 6.dp, vertical = 4.dp) else Modifier
+    // スレッドの行(開いたとき)の高さ。プロジェクトの行は下で、全部が収まる高さに詰める
     val rowH = (scope.cell + com.snsdpen.launcher.ui.GridGap) * 1.25f
     fun tap(m: Modifier, onClick: () -> Unit) = if (edit) m else m.combinedClickable(
         interactionSource = MutableInteractionSource(), indication = null,
@@ -96,11 +97,11 @@ private fun ProjectsModule(scope: ModuleScope) {
         Row(Modifier.fillMaxWidth().height(HeaderH).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (p.cards) Box(Modifier.size(8.dp).background(p.accent, androidx.compose.foundation.shape.CircleShape)) else Marker(p.fg)
             Spacer(Modifier.width(10.dp))
-            Text("プロジェクト", color = p.fg, fontSize = 14.sp)
+            Text("プロジェクト", color = p.fg, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             if (data.at != 0L && data.error != null) Text("Mac に届きません", color = p.fgDim, fontSize = 13.sp, modifier = Modifier.padding(end = 6.dp))
             if (!edit && Trinity.enabled) Text(
-                "秘書", color = p.fg, fontSize = 15.sp,
+                "秘書", color = p.fg, fontSize = 13.sp,
                 modifier = tap(Modifier, { scope.emit(ModuleEvent.OpenTrinity) }).padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
@@ -108,24 +109,29 @@ private fun ProjectsModule(scope: ModuleScope) {
         if (data.at == 0L) { Note(if (data.error != null) "Mac に届きません（Tailscale がオンか確かめてください）" else "読み込み中…", p.fgDim); return@Column }
         if (data.boards.isEmpty()) { Note("表示できるプロジェクトがありません", p.fgDim); return@Column }
 
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState(), enabled = !edit)) {
+        // 2026-12-06 剛さん「一覧の文字をもう少し小さく、全部ひとつに収まるように」
+        // → 閉じている間は、行の高さを「使える高さ ÷ 件数」まで詰める(下限 20dp、上限は 0.85 マス分)。開けば今まで通り送れる
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+        val fitH = (maxHeight / data.boards.size).coerceIn(20.dp, (scope.cell + com.snsdpen.launcher.ui.GridGap) * 0.85f)
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = !edit)) {
             data.boards.forEach { b ->
                 val open = b.id in Opened.ids
                 val w = b.threads.count { it.lane == "wait" }
                 val d = b.threads.count { it.lane == "doing" }
                 Row(
-                    tap(Modifier.fillMaxWidth().height(rowH).padding(start = 8.dp, end = 8.dp)) {
+                    tap(Modifier.fillMaxWidth().height(fitH).padding(start = 8.dp, end = 8.dp)) {
                         Opened.ids = if (open) Opened.ids - b.id else Opened.ids + b.id
                     },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(b.name, color = p.fg, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    if (w > 0) Text("返信待ち $w", color = Wait, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp))
-                    else if (d > 0) Text("作業中 $d", color = p.fgDim, fontSize = 12.sp, modifier = Modifier.padding(start = 8.dp))
-                    Text("›", color = p.fgDim, fontSize = 20.sp, modifier = Modifier.padding(start = 12.dp).rotate(if (open) 90f else 0f))
+                    Text(b.name, color = p.fg, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (w > 0) Text("返信待ち $w", color = Wait, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
+                    else if (d > 0) Text("作業中 $d", color = p.fgDim, fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
+                    Text("›", color = p.fgDim, fontSize = 15.sp, lineHeight = 16.sp, modifier = Modifier.padding(start = 10.dp).rotate(if (open) 90f else 0f))
                 }
                 if (open) Threads(b, scope, rowH, ::tap)
             }
+        }
         }
     }
 }

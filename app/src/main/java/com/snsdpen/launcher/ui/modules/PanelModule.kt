@@ -57,7 +57,7 @@ val PanelSpec = ModuleSpec(
     name = "APP",
     singleton = false,
     defaultSize = { face -> if (face == Face.COVER) Span(8, 2) else Span(6, 2) },
-    minSize = { Span(3, 1) },
+    minSize = { Span(1, 1) },
     exists = { layout, id -> layout.panels.any { it.id == id } },
     onTap = { scope, emit ->
         val def = scope.layout.panels.firstOrNull { it.id == scope.id }
@@ -79,6 +79,21 @@ private fun PanelModule(scope: ModuleScope) {
     val name = def.name.ifBlank { app?.label ?: def.app.substringBefore('/').substringAfterLast('.') }
     // 3 行以上の高さなら「生きたタイル」(DRIVE 用): アプリの色の板に、再生中の曲やナビの案内を埋め込む
     if (scope.span.h >= 3) { BigTile(scope, app, name); return }
+    // 2026-12-06 剛さん「CLAUDE ページの下に関連アプリのアイコンを並べたい。ここは名前を出さなくていい。
+    // ある程度小さくすると名前が消えるように」→ CLAUDE ページで幅 4 マス以下にすると、名前なしでアイコンだけ(枠いっぱいの大きさ)
+    if (scope.page == com.snsdpen.launcher.model.Page.TASK && scope.span.w <= 4) {
+        val n0 = app?.let { scope.notifCounts[it.packageName] } ?: 0
+        val notified = n0 > 0 || com.snsdpen.launcher.ui.BLINK_DEBUG
+        val blink = com.snsdpen.launcher.ui.blinkAlpha(notified)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val side = minOf(maxWidth, maxHeight)
+            Box(Modifier.size(side), contentAlignment = Alignment.Center) {
+                if (notified) Box(Modifier.fillMaxSize().tile(com.snsdpen.launcher.ui.NotifOrange.copy(alpha = blink)))
+                if (app != null) AppIcon(app = app, size = side * 0.9f) else Marker(p.fgDim)
+            }
+        }
+        return
+    }
     // アイコンは 1 マスいっぱい(床のブロックと同じ大きさ)。名前は小さく、アイコンの縦中央に揃える
     Row(
         Modifier.fillMaxSize().padding(end = 8.dp),
