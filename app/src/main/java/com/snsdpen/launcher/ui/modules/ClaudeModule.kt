@@ -76,6 +76,8 @@ private fun ClaudeArea(scope: ModuleScope) {
     val context = LocalContext.current
     val items by NotifListener.duet.collectAsState()
     val activity by NotifListener.duetActivity.collectAsState()
+    val last by NotifListener.duetLast.collectAsState()
+    remember { NotifListener.loadDuetLast(context); 0 }
     val listening = remember { NotifListener.isEnabled(context) }
     fun openDuet() {
         val i = context.packageManager.getLaunchIntentForPackage(NotifListener.DUET_PKG)
@@ -115,10 +117,19 @@ private fun ClaudeArea(scope: ModuleScope) {
                 activity?.let { Text(it, color = dim, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
                 Spacer(Modifier.height(8.dp))
                 when {
-                    !listening -> Text("通知へのアクセスを許可すると、ここに返信待ちが出ます", color = dim, fontSize = 15.sp)
-                    items.isEmpty() -> Text("返信待ちはありません", color = dim, fontSize = 17.sp)
+                    !listening -> Text("通知へのアクセスを許可すると、ここに Claude からのメッセージが出ます", color = dim, fontSize = 15.sp)
+                    // 新しい通知が無い間は、最後に届いたメッセージを見せる(押すと Duet を開く)
+                    items.isEmpty() -> {
+                        val l = last
+                        if (l == null) Text("まだメッセージはありません", color = dim, fontSize = 15.sp)
+                        else {
+                            val at = java.text.SimpleDateFormat("M/d HH:mm", java.util.Locale.JAPAN).format(java.util.Date(l.time))
+                            Text("最新のメッセージ  $at", color = dim, fontSize = 13.sp, modifier = Modifier.padding(bottom = 4.dp))
+                            DuetRow(l, scope, rowMin = scope.cell * 2, round = p.cards) { openDuet() }
+                        }
+                    }
                     else -> {
-                        Text("返信待ち ${items.size}", color = if (p.cards) p.accent else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
+                        Text("新しいメッセージ ${items.size}", color = if (p.cards) p.accent else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), enabled = !scope.editMode), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             items.forEach { DuetRow(it, scope, rowMin = scope.cell * 2, round = p.cards) { openItem(it) } }
                         }
