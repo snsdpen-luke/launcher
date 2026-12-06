@@ -66,6 +66,29 @@ fun launchApp(context: Context, app: AppEntry, bounds: android.graphics.Rect? = 
 }
 
 /** アプリアイコンのメモリキャッシュ */
+/**
+ * アイコンを角の丸い四角に描く(2026-12-06 剛さん「丸すぎて丸に見える。もう少し角を」)。
+ * アダプティブアイコンは背景と前景を重ね、見える範囲(108 のうち中央 72)を角丸四角で切り抜く。それ以外はそのまま
+ */
+private fun squareIcon(d: android.graphics.drawable.Drawable, px: Int): android.graphics.Bitmap {
+    if (d !is android.graphics.drawable.AdaptiveIconDrawable) return d.toBitmap(px, px)
+    val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+    val c = android.graphics.Canvas(bmp)
+    val r = px * IconCorner
+    val path = android.graphics.Path().apply { addRoundRect(0f, 0f, px.toFloat(), px.toFloat(), r, r, android.graphics.Path.Direction.CW) }
+    c.clipPath(path)
+    val pad = px / 4   // 108 のうち 72 が見える → 両側に 1/4 ずつはみ出させる
+    for (layer in listOf(d.background, d.foreground)) {
+        layer ?: continue
+        layer.setBounds(-pad, -pad, px + pad, px + pad)
+        layer.draw(c)
+    }
+    return bmp
+}
+
+/** アイコンの角の半径(一辺に対する割合)。0.5 で丸 */
+const val IconCorner = 0.22f
+
 object IconCache {
     private val cache = ConcurrentHashMap<String, ImageBitmap>()
 
@@ -73,9 +96,7 @@ object IconCache {
         val key = "${app.packageName}/${app.activityName}"
         cache[key]?.let { return it }
         return runCatching {
-            context.packageManager
-                .getActivityIcon(ComponentName(app.packageName, app.activityName))
-                .toBitmap(128, 128)
+            squareIcon(context.packageManager.getActivityIcon(ComponentName(app.packageName, app.activityName)), 128)
                 .asImageBitmap()
         }.getOrNull()?.also { cache[key] = it }
     }
