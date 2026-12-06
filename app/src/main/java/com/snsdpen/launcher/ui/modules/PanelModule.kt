@@ -152,8 +152,9 @@ private fun brandColorOf(app: com.snsdpen.launcher.data.AppEntry?, fallback: Col
  */
 @Composable
 private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?, name: String) {
-    // 2026-12-06 剛さん「タイルで並べると気持ち悪い。全体のデザインに合わせて少し丸みを」→ モザイクをやめ、
-    // ブランド色のグラデーションの角丸カード 1 枚に。絵(ジャケット・通知アイコン)は右に角丸で置く
+    // 2026-12-06 剛さん「アイコンの部分を大きくして、濃い部分を分離。のっぺりした単色部分はサムネイルを乗せる場所に」
+    // → 2 枚に分ける: 左は濃い色の正方形の板に大きなアイコン、右はブランド色の板(名前・曲名・ボタン)。
+    //   ジャケットや通知の絵があれば右の板いっぱいに敷き、文字は下側の暗い帯の上に
     val p = LocalPalette.current
     val brand = brandColorOf(app, p.accent)
     val ink = if (brand.luminance() > 0.5f) Color(0xFF111111) else Color(0xFFFFFFFF)
@@ -164,64 +165,66 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
     val now = pkg?.let { media[it] }
     val note = pkg?.let { notes[it] }
     val art = now?.art ?: note?.icon
-    // 再生中は明るさがゆっくり呼吸する(拍は取れないので一定の周期)
     val breathT = androidx.compose.animation.core.rememberInfiniteTransition(label = "breath")
     val breathV by breathT.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
     val breath = if (now?.playing == true) breathV else 0f
-    // 2026-12-06 剛さん「マットな質感で、グラデーションと影でメリハリを。光沢なし、でものっぺりさせない」→
-    // 落ち着かせたブランド色のマットな板(同系色の濃淡 + 落ち影)。左に 1 段濃い面を塗り分けて大きなアイコンを置く
     val face = lerp(lerp(brand, Color(0xFF8A8580), 0.14f), Color.White, 0.06f * breath)
-    Box(Modifier.fillMaxSize().matte(face, CardRadius, 8.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(CardRadius))) {
-        Row(Modifier.fillMaxSize()) {
-            // 幅の狭い板(WORK の Chat など)では濃い面を作らず、アイコンは名前の横に
-            val wide = scope.span.w >= 8
-            if (wide) Box(Modifier.fillMaxHeight().aspectRatio(0.8f, matchHeightConstraintsFirst = true).background(com.snsdpen.launcher.ui.deepTone(face, 0.26f)), contentAlignment = Alignment.Center) {
-                if (app != null) AppIcon(app = app, size = scope.cell * 1.9f) else Marker(dim)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(CardRadius)
+    // 幅の狭い板(WORK の Chat など)は 1 枚のまま、アイコンは名前の横
+    val wide = scope.span.w >= 8
+    Row(Modifier.fillMaxSize(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+        if (wide) Box(
+            Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
+                .matte(com.snsdpen.launcher.ui.deepTone(face, 0.30f), CardRadius, 8.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (app != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                AppIcon(app = app, size = maxHeight * 0.62f)
+            } else Marker(dim)
+        }
+        Box(Modifier.weight(1f).fillMaxHeight().matte(face, CardRadius, 8.dp).clip(shape)) {
+            if (art != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = art, contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                // 文字を読めるように下側だけ暗く(光沢ではなく影)
+                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.72f)))))
             }
-        Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = if (wide) 14.dp else 10.dp, vertical = if (wide) 12.dp else 8.dp)) {
-        Row(Modifier.fillMaxSize()) {
-            androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight()) {
+            val textInk = if (art != null) Color.White else ink
+            val textDim = textInk.copy(alpha = 0.8f)
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 16.dp else 10.dp, vertical = if (wide) 12.dp else 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!wide && app != null) { AppIcon(app = app, size = scope.cell); Spacer(Modifier.width(8.dp)) }
-                    Text(name, color = ink, fontSize = if (wide) 20.sp else 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(name, color = textInk, fontSize = if (wide) 20.sp else 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(top = 6.dp), contentAlignment = Alignment.BottomStart) {
                     androidx.compose.foundation.layout.Column {
                         when {
                             now != null -> {
-                                Text(now.title, color = ink, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                if (now.artist.isNotBlank()) Text(now.artist, color = dim, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(now.title, color = textInk, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                if (now.artist.isNotBlank()) Text(now.artist, color = textDim, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             note != null -> {
-                                Text(note.title, color = ink, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(note.text, color = dim, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(note.title, color = textInk, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(note.text, color = textDim, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
-                            app == null -> Text("見つかりません", color = dim, fontSize = 13.sp)
-                            else -> Text("タップで開く", color = dim, fontSize = 13.sp)
+                            app == null -> Text("見つかりません", color = textDim, fontSize = 13.sp)
+                            else -> Text("タップで開く", color = textDim, fontSize = 13.sp)
                         }
                     }
                 }
                 if (now != null && pkg != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                        MediaButton("◀◀", ink, scope, pkg, "prev")
+                        MediaButton("◀◀", textInk, scope, pkg, "prev")
                         Spacer(Modifier.width(22.dp))
-                        MediaButton(if (now.playing) "❚❚" else "▶", ink, scope, pkg, "toggle")
+                        MediaButton(if (now.playing) "❚❚" else "▶", textInk, scope, pkg, "toggle")
                         Spacer(Modifier.width(22.dp))
-                        MediaButton("▶▶", ink, scope, pkg, "next")
+                        MediaButton("▶▶", textInk, scope, pkg, "next")
                     }
                 }
             }
-            if (art != null) {
-                Spacer(Modifier.width(12.dp))
-                androidx.compose.foundation.Image(
-                    bitmap = art, contentDescription = null,
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    modifier = Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
-                )
-            }
-        }
-        }
         }
     }
 }

@@ -194,6 +194,8 @@ private fun Footer(
                             ?: android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("geo:0,0"))
                     )
                 }) { PinGlyph(it, 16.dp) }
+                // ライト・明るさ・音量のパネル(元は右下の隠しボタン)
+                FooterButton(p.fgDim, onClick = onOpenQuick) { SlidersGlyph(it, 16.dp) }
             }
         }
         Box(Modifier.align(Alignment.Center)) {

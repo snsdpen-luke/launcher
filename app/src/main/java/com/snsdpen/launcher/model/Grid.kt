@@ -12,7 +12,8 @@ data class Span(val w: Int, val h: Int)
  * 右下の 1 マスは隠しボタン(ライト・明るさ・音量のパネル)の予約席。モジュールは置けない。
  * メインの右側(SIDE)にはボタンが無いので予約しない
  */
-val GridSpec.reservedCorner: GridPos? get() = if (this == SideGrid) null else GridPos(cols - 1, rows - 1)
+// 2026-12-06 剛さん「ライトの設定アイコンは下の段の小さなアイコンにまとめる」→ 右下の予約席はやめた(v34)
+val GridSpec.reservedCorner: GridPos? get() = null
 
 fun GridPos.fits(spec: GridSpec): Boolean =
     col >= 0 && row >= 0 && colSpan >= 1 && rowSpan >= 1 &&
