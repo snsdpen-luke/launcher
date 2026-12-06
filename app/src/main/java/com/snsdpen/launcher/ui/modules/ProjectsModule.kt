@@ -1,6 +1,7 @@
 package com.snsdpen.launcher.ui.modules
 
 import com.snsdpen.launcher.ui.matte
+import com.snsdpen.launcher.ui.cardFace
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -83,7 +84,7 @@ private fun ProjectsModule(scope: ModuleScope) {
     val Wait = if (p.cards) p.accent else WaitOrange
     val panel = if (p.cards) Modifier
         .padding(top = 10.dp)
-        .matte(Color(0xFFF6F3F1), 14.dp, 6.dp)   // マットな板(濃淡 + 落ち影)
+        .matte(p.cardFace, 14.dp, 6.dp)   // マットな板(濃淡 + 落ち影)
         .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
         .padding(horizontal = 6.dp, vertical = 6.dp) else Modifier
     val rowH = (scope.cell + com.snsdpen.launcher.ui.GridGap) * 1.25f

@@ -78,6 +78,26 @@ val ClaudePalette = Palette(
     blockEmpty = Color(0x14000000),
 )
 
+/**
+ * CLAUDE ページの DARK(2026-12-06 剛さん「黒を基調としたやつに」)。WHITE(ClaudePalette)と同じ書体・アイコン・カードの作りで、
+ * 地は黒、カードは暖かい濃いグレー、差し色は同じテラコッタ
+ */
+val ClaudeDarkPalette = Palette(
+    bg = Color(0xFF000000),
+    fg = Color(0xFFF4EFEA),
+    fgDim = Color(0xFFB5ADA5),
+    line = Color(0x33FFFFFF),
+    accent = Color(0xFFE08A68),
+    cards = true,
+    blockEmpty = Color(0x24FFFFFF),
+)
+
+/** カードの配色(cards = true のページ用)。明るい配色は白い板、暗い配色は暖かい濃いグレーの板 */
+val Palette.cardFace: Color get() = if (isLight) Color(0xFFF8F5F3) else Color(0xFF211F1D)
+val Palette.cardPressed: Color get() = if (isLight) Color(0xFFE9E3DF) else Color(0xFF2E2B28)
+/** カードの上の小さな板(「新しい作業 ›」など) */
+val Palette.cardChip: Color get() = if (isLight) Color(0xFFE7E0DA) else Color(0xFF38342F)
+
 /** WORK: 暖かい白基調・黒文字。アイコンもモノクロ */
 val WorkPalette = Palette(
     bg = Color(0xFFF4F5F7),
@@ -197,7 +217,8 @@ data class ThemeOption(val name: String, val palette: Palette)
 val ThemeOptions: Map<Page, List<ThemeOption>> = mapOf(
     Page.PRIVATE to listOf(ThemeOption("NATURE", NaturePalette), ThemeOption("LEMON", LemonPalette)),
     Page.WORK to listOf(ThemeOption("WHITE", WorkPalette)),
-    Page.TASK to listOf(ThemeOption("SOFT", ClaudePalette), ThemeOption("WHITE", WorkPalette)),
+    // 2026-12-06: 元の SOFT を WHITE という名前に、もう一方は黒基調の DARK に(保存済みの "SOFT" は先頭の WHITE に落ちる)
+    Page.TASK to listOf(ThemeOption("WHITE", ClaudePalette), ThemeOption("DARK", ClaudeDarkPalette)),
     Page.DRIVE to listOf(ThemeOption("NAVY", DrivePalette)),
 )
 
