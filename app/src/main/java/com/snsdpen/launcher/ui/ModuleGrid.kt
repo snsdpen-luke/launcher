@@ -55,8 +55,17 @@ import kotlin.math.roundToInt
  * マスの位置から決まる擬似乱数で 1 段だけ揺れる(手貼りのタイルに見せる)。
  * 30 秒に 1 回、マスの 1/4 だけ揺れを選び直し、0.6 秒でにじむように切り替える(表示中のみ)。
  */
+/**
+ * マス目の外(余白)へ床をはみ出させる辺。外へ 1 周ごとに薄くなり、画面の縁で消える(2026-11-01 剛さん「余白でタイルがいきなり切れる」)。
+ * 開いた画面の左右 2 枚は、継ぎ目の側を描かない(隣の板と重なるため)
+ */
+data class FloorFade(val left: Boolean = true, val top: Boolean = true, val right: Boolean = true, val bottom: Boolean = true)
+
+/** はみ出す周の濃さ(内側から)。これより外は描かない */
+private val FadeAlpha = floatArrayOf(0.55f, 0.32f, 0.16f, 0.06f)
+
 @Composable
-private fun MosaicFloor(spec: GridSpec, cell: androidx.compose.ui.unit.Dp, gap: androidx.compose.ui.unit.Dp, tones: List<Color>) {
+private fun MosaicFloor(spec: GridSpec, cell: androidx.compose.ui.unit.Dp, gap: androidx.compose.ui.unit.Dp, tones: List<Color>, fade: FloorFade = FloorFade()) {
     val n = tones.size
     val cols = spec.cols.coerceAtLeast(1); val rows = spec.rows.coerceAtLeast(1)
     fun toneAt(col: Int, r: Int, seed: Int): Int {
@@ -94,7 +103,19 @@ private fun MosaicFloor(spec: GridSpec, cell: androidx.compose.ui.unit.Dp, gap: 
                 val i = r * cols + col
                 if (from[i] == to[i] || k >= 1f) tones[to[i]] else androidx.compose.ui.graphics.lerp(tones[from[i]], tones[to[i]], k)
             } else tones[toneAt(col, r.coerceAtMost(rows - 1), 7)]
-            drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(x0, y0), size = androidx.compose.ui.geometry.Size(w, h))
+            drawTile(color, topLeft = androidx.compose.ui.geometry.Offset(x0, y0), size = androidx.compose.ui.geometry.Size(w, h))
+        }
+        // 余白へはみ出す周。色は一番近い内側のマスの段(揺れ付き)、濃さは外へ行くほど薄く。画面の外は窓が切る
+        val ring = FadeAlpha.size
+        val c0 = if (fade.left) -ring else 0; val c1 = if (fade.right) cols - 1 + ring else cols - 1
+        val r0 = if (fade.top) -ring else 0; val r1 = if (fade.bottom) rows - 1 + ring else rows - 1
+        for (r in r0..r1) for (col in c0..c1) {
+            if (r in 0 until rows && col in 0 until cols) continue
+            val dx = if (col < 0) -col else if (col >= cols) col - cols + 1 else 0
+            val dy = if (r < 0) -r else if (r >= rows) r - rows + 1 else 0
+            val d = maxOf(dx, dy)
+            val tone = tones[toneAt(col.coerceIn(0, cols - 1), r.coerceIn(0, rows - 1), 7 + col * 31 + r)]
+            drawTile(tone.copy(alpha = tone.alpha * FadeAlpha[d - 1]), topLeft = androidx.compose.ui.geometry.Offset(col * (c + g), r * (c + g)), size = androidx.compose.ui.geometry.Size(c, c))
         }
     }
 }
@@ -186,7 +207,7 @@ private fun WanderingBlocks(
     walkers.forEach { w ->
         w.trail.forEachIndexed { age, c ->
             val a = 0.10f * (1f - age.toFloat() / TrailLength)
-            Box(Modifier.offset(x(c), y(c)).size(cell, cell).background(trail.copy(alpha = a)))
+            Box(Modifier.offset(x(c), y(c)).size(cell, cell).tile(trail.copy(alpha = a)))
         }
         val color = colors[w.colorIndex % colors.size]
         val t = partyT
@@ -271,6 +292,8 @@ fun ModuleGrid(
     modifier: Modifier = Modifier,
     /** 右下の予約席の隠しボタン(null なら出さない) */
     onQuick: (() -> Unit)? = null,
+    /** 床を余白へはみ出させる辺 */
+    floorFade: FloorFade = FloorFade(),
 ) {
     val pal = LocalPalette.current
     BoxWithConstraints(modifier) {
@@ -305,7 +328,7 @@ fun ModuleGrid(
         Box(Modifier.width(gridW).fillMaxHeight().align(Alignment.TopCenter)) {
 
         // ---- 床のモザイク(配色が持っていれば)。全マスの後ろに単色ブロックを敷く ----
-        if (pal.floor.isNotEmpty()) MosaicFloor(spec = spec, cell = cellW, gap = gap, tones = pal.floor)
+        if (pal.floor.isNotEmpty()) MosaicFloor(spec = spec, cell = cellW, gap = gap, tones = pal.floor, fade = floorFade)
 
         // ---- 空きマスを歩く差し色(配色が持っていれば。通常モードのみ) ----
         // 状態は WanderingBlocks の中に閉じる。ここで読むと 0.7 秒ごとに全モジュールが再構成される

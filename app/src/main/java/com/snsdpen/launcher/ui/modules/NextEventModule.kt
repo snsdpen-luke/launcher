@@ -1,5 +1,7 @@
 package com.snsdpen.launcher.ui.modules
 
+import com.snsdpen.launcher.ui.tile
+import com.snsdpen.launcher.ui.drawTile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -139,7 +141,7 @@ private fun NextEventModule(scope: ModuleScope) {
                 Box(
                     Modifier
                         .size(scope.cell)
-                        .background(if (!on) empty else if (soon) NotifOrange else p.accent.copy(alpha = 0.55f + 0.45f * (i + 1) / blocks)),
+                        .tile(if (!on) empty else if (soon) NotifOrange else p.accent.copy(alpha = 0.55f + 0.45f * (i + 1) / blocks)),
                 )
                 if (i < blocks - 1) Spacer(Modifier.width(GridGap))
             }

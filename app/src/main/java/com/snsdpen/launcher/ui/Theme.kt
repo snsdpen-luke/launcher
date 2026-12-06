@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
 import androidx.compose.ui.unit.dp
 import com.snsdpen.launcher.model.Page
 
@@ -331,3 +332,42 @@ val MeterFixedColors: Map<String, Color> = mapOf(
 )
 /** 通知: オレンジ(アイコンのマスが明滅する) */
 val NotifOrange = Color(0xFFFF7A00)
+
+// ---- タイル(2026-12-06 剛さん「ランチャー全体のタイルに少し丸みと、うっすらグラデーションを」) ----
+// 床のモザイク・計測・スライダー・見出しのチップ・カレンダーの帯など、1 マスのブロックはすべてここを通して描く
+
+/** タイルの角の丸み(1 マス ≈ 28dp に対して約 2 割) */
+val TileRadius = 6.dp
+val TileShape = androidx.compose.foundation.shape.RoundedCornerShape(TileRadius)
+
+/** 1 枚のタイルの縦のグラデーション: 上をわずかに明るく、下をわずかに暗く(透明度は元の色のまま) */
+fun tileBrush(color: Color): androidx.compose.ui.graphics.Brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+    listOf(
+        androidx.compose.ui.graphics.lerp(color, Color.White.copy(alpha = color.alpha), 0.14f),
+        color,
+        androidx.compose.ui.graphics.lerp(color, Color.Black.copy(alpha = color.alpha), 0.07f),
+    ),
+)
+
+/** Modifier.background の代わり: 角の丸いグラデーションのタイル */
+fun androidx.compose.ui.Modifier.tile(color: Color): androidx.compose.ui.Modifier =
+    if (color.alpha == 0f) this else this.background(tileBrush(color), TileShape)
+
+/** DrawScope.drawRect の代わり: 角の丸いグラデーションのタイル */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTile(
+    color: Color, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size,
+) {
+    if (color.alpha == 0f || size.width <= 0f || size.height <= 0f) return
+    val r = TileRadius.toPx().coerceAtMost(minOf(size.width, size.height) / 2f)
+    drawRoundRect(
+        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
+            listOf(
+                androidx.compose.ui.graphics.lerp(color, Color.White.copy(alpha = color.alpha), 0.14f),
+                color,
+                androidx.compose.ui.graphics.lerp(color, Color.Black.copy(alpha = color.alpha), 0.07f),
+            ),
+            startY = topLeft.y, endY = topLeft.y + size.height,
+        ),
+        topLeft = topLeft, size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
+    )
+}

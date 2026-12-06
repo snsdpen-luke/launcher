@@ -126,3 +126,30 @@ fun openCalendarApp(context: Context) {
         if (runCatching { context.startActivity(intent.addFlags(flags)); true }.getOrDefault(false)) return
     }
 }
+
+/**
+ * リンクを開く専用のアプリ(Classroom・ドキュメント・YouTube など)のアイコン。ブラウザしか無ければ null(鎖の印のまま)。
+ * ブラウザは「どこにも無いアドレスでも開ける物」として見分ける。結果はリンクごとに覚える
+ */
+object LinkAppIcon {
+    private val cache = ConcurrentHashMap<String, java.util.Optional<ImageBitmap>>()
+
+    fun get(context: Context, url: String): ImageBitmap? {
+        cache[url]?.let { return it.orElse(null) }
+        val icon = runCatching { load(context, url) }.getOrNull()
+        cache[url] = java.util.Optional.ofNullable(icon)
+        return icon
+    }
+
+    private fun load(context: Context, url: String): ImageBitmap? {
+        val pm = context.packageManager
+        fun handlers(u: String) = pm.queryIntentActivities(
+            Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u)).addCategory(Intent.CATEGORY_BROWSABLE),
+            android.content.pm.PackageManager.MATCH_ALL,
+        )
+        val browsers = handlers("https://example.invalid/").map { it.activityInfo.packageName }.toSet()
+        val full = if (url.contains("://")) url else "https://$url"
+        val app = handlers(full).firstOrNull { it.activityInfo.packageName !in browsers } ?: return null
+        return app.activityInfo.applicationInfo.loadIcon(pm).toBitmap(128, 128).asImageBitmap()
+    }
+}

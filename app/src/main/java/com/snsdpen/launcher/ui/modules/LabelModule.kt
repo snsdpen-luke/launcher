@@ -1,5 +1,7 @@
 package com.snsdpen.launcher.ui.modules
 
+import com.snsdpen.launcher.ui.tile
+import com.snsdpen.launcher.ui.drawTile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,7 +61,7 @@ private fun LabelModule(scope: ModuleScope) {
                 Modifier.width(w).fillMaxHeight(),
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(com.snsdpen.launcher.ui.GridGap),
             ) {
-                repeat(cells) { Box(Modifier.width(scope.cell).fillMaxHeight().background(chip.copy(alpha = 0.4f))) }
+                repeat(cells) { Box(Modifier.width(scope.cell).fillMaxHeight().tile(chip.copy(alpha = 0.4f))) }
             }
             Box(Modifier.width(w).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
                 Text(
