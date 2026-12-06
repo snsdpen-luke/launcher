@@ -98,6 +98,11 @@ private fun ClaudeArea(scope: ModuleScope) {
         Pressable(scope, ::openDuet, Modifier.fillMaxWidth().weight(1f), solid(if (p.cards) Color(0xFFD97757) else ClaudeOrange), solid(if (p.cards) Color(0xFFC96442) else ClaudeOrange.copy(alpha = 0.75f)), radius = if (p.cards) 18.dp else 0.dp, lift = if (p.cards) 10.dp else 0.dp) {
             Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    // 2026-12-06 剛さん「のっぺりし過ぎ。それぞれのアイコンでアクセントを、やり過ぎずに」→ Duet 本物のアイコンを題の左に
+                    if (p.cards) scope.apps.firstOrNull { it.packageName == NotifListener.DUET_PKG }?.let {
+                        com.snsdpen.launcher.data.AppIcon(app = it, size = 46.dp)
+                        Spacer(Modifier.width(12.dp))
+                    }
                     Text("Claude Duet", color = Color.White, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
                     Text("開く ›", color = Color.White, fontSize = 17.sp, modifier = if (p.cards) Modifier.background(Color(0xFFB9573A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 6.dp) else Modifier)
                 }
@@ -121,7 +126,8 @@ private fun ClaudeArea(scope: ModuleScope) {
             solid(if (p.cards) Color(0xFFE9E3DF) else p.fg.copy(alpha = 0.22f)),
             radius = if (p.cards) 14.dp else 0.dp, lift = if (p.cards) 6.dp else 0.dp) {
             Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (p.cards) Box(Modifier.padding(end = 12.dp).width(10.dp).height(10.dp).background(p.accent, androidx.compose.foundation.shape.CircleShape))
+                // Claude Code の顔(ドットのキャラ)を点の代わりに
+                if (p.cards) com.snsdpen.launcher.ui.ClaudeMark(body = Color(0xFFD97757), ink = Color(0xFF1F1E1D), modifier = Modifier.padding(end = 12.dp).width(34.dp).height(34.dp))
                 Text("Claude Code", color = p.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
                 Text("新しい作業 ›", color = if (p.cards) p.fg else p.fgDim, fontSize = 15.sp, modifier = if (p.cards) Modifier.background(Color(0xFFE7E0DA), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier)
             }
