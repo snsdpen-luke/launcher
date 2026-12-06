@@ -43,6 +43,7 @@ import com.snsdpen.launcher.notif.NotifListener
 import com.snsdpen.launcher.ui.GridGap
 import com.snsdpen.launcher.ui.LocalPalette
 import com.snsdpen.launcher.ui.openOutside
+import com.snsdpen.launcher.ui.keycap
 
 const val REF_CLAUDE = "claude"
 
@@ -94,7 +95,7 @@ private fun ClaudeArea(scope: ModuleScope) {
     // カードの配色では、カードの間を広めに空けて浮いて見せる
     Column(Modifier.fillMaxSize().padding(top = if (p.cards) 6.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(if (p.cards) 12.dp else GridGap)) {
         // ---- Claude Duet(主役) ----
-        Pressable(scope, ::openDuet, Modifier.fillMaxWidth().weight(1f), if (p.cards) DuetBrush else solid(ClaudeOrange), if (p.cards) DuetPressed else solid(ClaudeOrange.copy(alpha = 0.75f)), radius = if (p.cards) 26.dp else 0.dp, lift = if (p.cards) 14.dp else 0.dp) {
+        Pressable(scope, ::openDuet, Modifier.fillMaxWidth().weight(1f), solid(if (p.cards) Color(0xFFD97757) else ClaudeOrange), solid(if (p.cards) Color(0xFFC96442) else ClaudeOrange.copy(alpha = 0.75f)), radius = if (p.cards) 16.dp else 0.dp, lift = if (p.cards) 7.dp else 0.dp) {
             Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Claude Duet", color = Color.White, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
@@ -118,7 +119,7 @@ private fun ClaudeArea(scope: ModuleScope) {
         Pressable(scope, ::openCode, Modifier.fillMaxWidth().height(codeH),
             solid(if (p.cards) Color(0xFFF8F5F3) else p.fg.copy(alpha = 0.09f)),
             solid(if (p.cards) Color(0xFFE9E3DF) else p.fg.copy(alpha = 0.22f)),
-            radius = if (p.cards) 20.dp else 0.dp, lift = if (p.cards) 6.dp else 0.dp) {
+            radius = if (p.cards) 12.dp else 0.dp, lift = if (p.cards) 5.dp else 0.dp) {
             Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (p.cards) Box(Modifier.padding(end = 12.dp).width(10.dp).height(10.dp).background(p.accent, androidx.compose.foundation.shape.CircleShape))
                 Text("Claude Code", color = p.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
@@ -131,8 +132,8 @@ private fun ClaudeArea(scope: ModuleScope) {
 /** Duet の通知 1 件。白い札にして、オレンジの板の上で押せる所だと分かるように */
 @Composable
 private fun DuetRow(item: DuetItem, scope: ModuleScope, rowMin: Dp, round: Boolean, onClick: () -> Unit) {
-    Pressable(scope, onClick, Modifier.fillMaxWidth().heightIn(min = rowMin), solid(Color.White.copy(alpha = 0.95f)), solid(Color.White.copy(alpha = 0.7f)),
-        radius = if (round) 16.dp else 0.dp, lift = if (round) 4.dp else 0.dp) {
+    Pressable(scope, onClick, Modifier.fillMaxWidth().heightIn(min = rowMin), solid(Color(0xFFF8F5F3)), solid(Color(0xFFE9E3DF)),
+        radius = if (round) 10.dp else 0.dp, lift = if (round) 4.dp else 0.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 if (item.title.isNotBlank()) Text(item.title, color = Color(0xFF2B2B2B), fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -158,8 +159,12 @@ private fun Pressable(
         interactionSource = source, indication = null,
         onClick = onClick, onLongClick = { scope.emit(ModuleEvent.EnterEdit) },
     )
-    // 角の丸い浮いたカード: 押している間は影を浅くして沈んで見せる
+    // 2026-12-06 剛さん「マットに、キーボードのように」→ lift > 0 ならキーキャップ: 単色の天面 + 下に濃い側面。
+    // 押している間は側面が縮み、中身が下がってキーが沈む
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(radius)
-    val shadow = if (lift > 0.dp) Modifier.shadow(if (pressed) lift / 3 else lift, shape, clip = false, ambientColor = Color(0x55602A14), spotColor = Color(0x66602A14)) else Modifier
-    Box(modifier.then(shadow).clip(shape).background(if (pressed) pressedBg else bg).then(tap)) { content() }
+    if (lift > 0.dp && bg is androidx.compose.ui.graphics.SolidColor) {
+        val lip = lift
+        val down = if (pressed) lip * 0.7f else 0.dp
+        Box(modifier.padding(top = down).keycap(if (pressed) (pressedBg as? androidx.compose.ui.graphics.SolidColor)?.value ?: bg.value else bg.value, radius, lip - down).clip(shape).then(tap).padding(bottom = lip - down)) { content() }
+    } else Box(modifier.clip(shape).background(if (pressed) pressedBg else bg).then(tap)) { content() }
 }

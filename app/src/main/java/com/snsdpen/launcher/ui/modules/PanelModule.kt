@@ -1,6 +1,7 @@
 package com.snsdpen.launcher.ui.modules
 
 import com.snsdpen.launcher.ui.tile
+import com.snsdpen.launcher.ui.keycap
 import com.snsdpen.launcher.ui.drawTile
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -167,39 +168,11 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
     val breathT = androidx.compose.animation.core.rememberInfiniteTransition(label = "breath")
     val breathV by breathT.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
     val breath = if (now?.playing == true) breathV else 0f
-    val top = lerp(brand, Color.White, 0.16f + 0.08f * breath)
-    val bottom = lerp(brand, Color.Black, 0.28f)
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(CardRadius)
-    Box(
-        Modifier.fillMaxSize()
-            .androidx_shadow(shape)
-            .clip(shape)
-            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(top, brand, bottom)))
-            .border(1.dp, Color.White.copy(alpha = 0.22f), shape),
-    ) {
-        // 平たく見せない重ね: (1) 絵があればぼかして全面に敷く (2) 大きなアイコンを右下に斜めに透かす (3) 左上から光
-        if (art != null) {
-            androidx.compose.foundation.Image(
-                bitmap = art, contentDescription = null,
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                alpha = 0.55f,
-                modifier = Modifier.fillMaxSize().blur(28.dp),
-            )
-            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(bottom.copy(alpha = 0.85f), bottom.copy(alpha = 0.25f)))))
-        } else if (app != null) {
-            Box(Modifier.fillMaxSize().clipToBounds()) {
-                AppIcon(
-                    app = app, size = scope.cell * 5.5f,
-                    modifier = Modifier.align(Alignment.BottomEnd).offset(x = scope.cell * 0.9f, y = scope.cell * 1.4f)
-                        .graphicsLayer { rotationZ = -14f; alpha = 0.16f },
-                )
-            }
-        }
-        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.radialGradient(
-            listOf(Color.White.copy(alpha = 0.28f + 0.10f * breath), Color.Transparent),
-            center = androidx.compose.ui.geometry.Offset(0f, 0f), radius = 900f,
-        )))
-        Box(Modifier.fillMaxSize().padding(14.dp)) {
+    // 2026-12-06 剛さん「グラデーションが強すぎる。マットな単色で、キーボードのように」→ 大きなキーキャップ 1 個:
+    // ブランド色を少し落ち着かせた単色の天面 + 下に濃い側面。再生中は天面がわずかに明るく呼吸する
+    val face = lerp(lerp(brand, Color(0xFF8A8580), 0.14f), Color.White, 0.06f * breath)
+    Box(Modifier.fillMaxSize().keycap(face, CardRadius, CardLip)) {
+        Box(Modifier.fillMaxSize().padding(start = 14.dp, top = 12.dp, end = 14.dp, bottom = 12.dp + CardLip)) {
         Row(Modifier.fillMaxSize()) {
             androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight()) {
                 // 見出し: アイコン + 名前
@@ -240,7 +213,7 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
                     bitmap = art, contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                     modifier = Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
-                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)),
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)),
                 )
             }
         }
@@ -252,7 +225,8 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
 val AppScale = 1.0f   // 1.2 は縦に並んだアイコンが重なったので戻した(2026-12-06)
 
 /** DRIVE のカードの角(SOFT のカードより少し控えめ) */
-private val CardRadius = 20.dp
+private val CardRadius = 14.dp
+private val CardLip = 6.dp
 
 private fun Modifier.androidx_shadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
     this.shadow(10.dp, shape, clip = false, ambientColor = Color(0x66000000), spotColor = Color(0x88000000))
