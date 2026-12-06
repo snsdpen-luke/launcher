@@ -45,6 +45,7 @@ import com.snsdpen.launcher.ui.LocalPalette
 import com.snsdpen.launcher.ui.matte
 import com.snsdpen.launcher.ui.cardFace
 import com.snsdpen.launcher.ui.cardPressed
+import com.snsdpen.launcher.ui.cardChip
 
 const val REF_CLAUDE = "claude"
 
@@ -94,7 +95,12 @@ private fun ClaudeArea(scope: ModuleScope) {
     // カードの配色では、カードの間を広めに空けて浮いて見せる
     Column(Modifier.fillMaxSize().padding(top = if (p.cards) 6.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(if (p.cards) 12.dp else GridGap)) {
         // ---- Claude Duet(主役) ----
-        Pressable(scope, ::openDuet, Modifier.fillMaxWidth().weight(1f), solid(if (p.cards) Color(0xFFD97757) else ClaudeOrange), solid(if (p.cards) Color(0xFFC96442) else ClaudeOrange.copy(alpha = 0.75f)), radius = if (p.cards) 18.dp else 0.dp, lift = if (p.cards) 10.dp else 0.dp) {
+        Pressable(scope, ::openDuet, Modifier.fillMaxWidth().weight(1f), solid(if (p.cards) p.cardFace else ClaudeOrange), solid(if (p.cards) p.cardPressed else ClaudeOrange.copy(alpha = 0.75f)), radius = if (p.cards) 18.dp else 0.dp, lift = if (p.cards) 10.dp else 0.dp) {
+            // 2026-12-06 剛さん「オレンジのベタ塗りがのっぺり。参考画像のようにメリハリを」
+            // → 地は生成り(暗い配色は濃いグレー)、文字は黒、オレンジは差し色: 右側に点と線の模様、「開く」の板、返信待ちの数
+            val ink = if (p.cards) p.fg else Color.White
+            val dim = if (p.cards) p.fgDim else Color.White.copy(alpha = 0.85f)
+            if (p.cards) DuetPattern(Color(0xFFD97757), Modifier.fillMaxSize())
             Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // 2026-12-06 剛さん「のっぺりし過ぎ。それぞれのアイコンでアクセントを、やり過ぎずに」→ Duet 本物のアイコンを題の左に
@@ -102,16 +108,16 @@ private fun ClaudeArea(scope: ModuleScope) {
                         com.snsdpen.launcher.data.AppIcon(app = it, size = 64.dp)
                         Spacer(Modifier.width(14.dp))
                     }
-                    Text("Claude Duet", color = Color.White, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
-                    Text("開く ›", color = Color.White, fontSize = 17.sp, modifier = if (p.cards) Modifier.background(Color(0xFFB9573A), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 6.dp) else Modifier)
+                    Text("Claude Duet", color = ink, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
+                    Text("開く ›", color = if (p.cards) p.cardFace else Color.White, fontSize = 17.sp, modifier = if (p.cards) Modifier.background(p.fg, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 6.dp) else Modifier)
                 }
-                activity?.let { Text(it, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
+                activity?.let { Text(it, color = dim, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
                 Spacer(Modifier.height(8.dp))
                 when {
-                    !listening -> Text("通知へのアクセスを許可すると、ここに返信待ちが出ます", color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp)
-                    items.isEmpty() -> Text("返信待ちはありません", color = Color.White.copy(alpha = 0.85f), fontSize = 17.sp)
+                    !listening -> Text("通知へのアクセスを許可すると、ここに返信待ちが出ます", color = dim, fontSize = 15.sp)
+                    items.isEmpty() -> Text("返信待ちはありません", color = dim, fontSize = 17.sp)
                     else -> {
-                        Text("返信待ち ${items.size}", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
+                        Text("返信待ち ${items.size}", color = if (p.cards) p.accent else Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), enabled = !scope.editMode), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             items.forEach { DuetRow(it, scope, rowMin = scope.cell * 2, round = p.cards) { openItem(it) } }
                         }
@@ -123,10 +129,30 @@ private fun ClaudeArea(scope: ModuleScope) {
     }
 }
 
+/**
+ * Duet の板の模様: 点と線(つながり)。板の右側に置き、端で切れる。色は差し色 1 色、塗りは平ら(光沢なし)
+ */
+@Composable
+private fun DuetPattern(color: Color, modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width; val h = size.height
+        // 右 45% の中の点(x は幅、y は高さに対する割合)
+        val pts = listOf(0.64f to 0.84f, 0.75f to 0.58f, 0.87f to 0.88f, 0.95f to 0.50f, 1.03f to 0.74f, 0.82f to 1.08f, 0.71f to 1.06f)
+            .map { (x, y) -> androidx.compose.ui.geometry.Offset(x * w, y * h) }
+        val edges = listOf(0 to 1, 1 to 2, 1 to 3, 2 to 4, 3 to 4, 2 to 5, 0 to 6, 0 to 2)
+        // small cards get a smaller pattern so it never swamps the title
+        val k = (h / 200.dp.toPx()).coerceIn(0.55f, 1f)
+        val stroke = 5.dp.toPx() * k
+        edges.forEach { (a, b) -> drawLine(color, pts[a], pts[b], strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round) }
+        val radii = listOf(13, 17, 15, 12, 16, 14, 11)
+        pts.forEachIndexed { i, o -> drawCircle(color, radius = radii[i].dp.toPx() * k, center = o) }
+    }
+}
+
 /** Duet の通知 1 件。白い札にして、オレンジの板の上で押せる所だと分かるように */
 @Composable
 private fun DuetRow(item: DuetItem, scope: ModuleScope, rowMin: Dp, round: Boolean, onClick: () -> Unit) {
-    Pressable(scope, onClick, Modifier.fillMaxWidth().heightIn(min = rowMin), solid(LocalPalette.current.cardFace), solid(LocalPalette.current.cardPressed),
+    Pressable(scope, onClick, Modifier.fillMaxWidth().heightIn(min = rowMin), solid(LocalPalette.current.cardChip), solid(LocalPalette.current.cardPressed),
         radius = if (round) 10.dp else 0.dp, lift = if (round) 4.dp else 0.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
