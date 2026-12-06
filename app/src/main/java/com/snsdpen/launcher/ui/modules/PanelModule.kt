@@ -188,9 +188,10 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
         val textInk = if (art != null) Color.White else ink
         val textDim = textInk.copy(alpha = 0.94f)
         Row(Modifier.fillMaxSize()) {
-            if (wide) Box(Modifier.fillMaxHeight().aspectRatio(0.9f, matchHeightConstraintsFirst = true), contentAlignment = Alignment.Center) {
-                if (app != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    AppIcon(app = app, size = maxHeight * 0.62f)
+            // 2026-12-06 剛さん「アイコンが大きすぎる。若干小さくして左上に寄せて」→ 高さの 46%、左上に
+            if (wide) Box(Modifier.fillMaxHeight().aspectRatio(0.66f, matchHeightConstraintsFirst = true)) {
+                if (app != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+                    AppIcon(app = app, size = maxHeight * 0.46f, modifier = Modifier.padding(start = 14.dp, top = 12.dp))
                 } else Marker(dim)
             }
             androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (wide) 2.dp else 10.dp, end = if (wide) 16.dp else 10.dp, top = if (wide) 12.dp else 8.dp, bottom = if (wide) 12.dp else 8.dp)) {
