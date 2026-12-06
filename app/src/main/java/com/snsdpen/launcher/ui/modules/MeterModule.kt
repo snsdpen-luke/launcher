@@ -212,12 +212,12 @@ private fun MeterModule(scope: ModuleScope) {
         fun cellLeft(m: Modifier) {
             if (def.metric == "battery") {
                 val on = metric != null
-                Box(m.background(if (on) batShade else empty), contentAlignment = Alignment.BottomStart) {
+                Box(m.tile(if (on) batShade else empty), contentAlignment = Alignment.BottomStart) {
                     Text(if (note == "CHG") "$label·CHG" else label, color = if (on) (if (batShade.luminance() > 0.4f) InkDark else InkLight) else p.fgDim, fontSize = 7.sp, lineHeight = 8.sp, modifier = Modifier.padding(2.dp))
                 }
             } else {
                 val a = if (off) 0f else 0.12f + 0.88f * (pct / 100f)
-                Box(m.background(if (off) empty else shade.copy(alpha = a)), contentAlignment = Alignment.BottomStart) {
+                Box(m.tile(if (off) empty else shade.copy(alpha = a)), contentAlignment = Alignment.BottomStart) {
                     Text(label, color = if (!off && pct >= 50) ink else p.fgDim, fontSize = 7.sp, lineHeight = 8.sp, modifier = Modifier.padding(2.dp))
                 }
             }
@@ -226,7 +226,7 @@ private fun MeterModule(scope: ModuleScope) {
         fun cellRight(m: Modifier) {
             if (def.metric == "battery") {
                 val on = metric != null && pct > 50
-                Box(m.background(if (on) batShade else empty)) {}
+                Box(m.tile(if (on) batShade else empty)) {}
             } else {
                 val on = !off
                 val tap = if (action != null && !scope.editMode) Modifier.clickable(
@@ -234,7 +234,7 @@ private fun MeterModule(scope: ModuleScope) {
                     indication = null, onClick = action,
                 ) else Modifier
                 // 文字は左マスのラベルと同じ位置・大きさ(左下 7sp)。ON / OFF / DATA が並んでも段が揃う
-                Box(m.then(tap).background(if (on) shade else empty), contentAlignment = Alignment.BottomStart) {
+                Box(m.then(tap).tile(if (on) shade else empty), contentAlignment = Alignment.BottomStart) {
                     Text(
                         if (def.metric == "signal") "DATA" else if (on) "ON" else "OFF",
                         color = if (on) ink else p.fgDim, fontSize = 7.sp, lineHeight = 8.sp, modifier = Modifier.padding(2.dp),
@@ -260,7 +260,7 @@ private fun MeterModule(scope: ModuleScope) {
         val pct = metric?.percent ?: 0
         val a = 0.12f + 0.88f * (pct / 100f)
         val note = metric?.note.orEmpty()
-        Box(Modifier.fillMaxSize().background(shade.copy(alpha = a)), contentAlignment = Alignment.BottomStart) {
+        Box(Modifier.fillMaxSize().tile(shade.copy(alpha = a)), contentAlignment = Alignment.BottomStart) {
             Text(
                 if (note == "OFF") "$label·OFF" else if (note == "CHG") "$label·CHG" else label,
                 color = if (pct >= 50) ink else p.fgDim,
@@ -281,7 +281,7 @@ private fun MeterModule(scope: ModuleScope) {
                         Modifier
                             .weight(1f)
                             .fillMaxSize()
-                            .background(if (on) shade.copy(alpha = if (def.metric == "notif") ntfBlink else 1f) else empty),
+                            .tile(if (on) shade.copy(alpha = if (def.metric == "notif") ntfBlink else 1f) else empty),
                         contentAlignment = Alignment.BottomStart,
                     ) {
                         if (i == 0 && label.isNotEmpty()) {

@@ -62,7 +62,7 @@ private fun LabelModule(scope: ModuleScope) {
                 horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(com.snsdpen.launcher.ui.GridGap),
             ) {
                 // 2026-12-06 から見出しのハイライトは 1 枚の角丸タイル(マスごとに割ると鱗に見えた)
-                Box(Modifier.width(w).fillMaxHeight().tile(chip.copy(alpha = 0.4f)))
+                Box(Modifier.width(w).fillMaxHeight().tile(chip.copy(alpha = 0.62f)))
             }
             Box(Modifier.width(w).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
                 Text(
