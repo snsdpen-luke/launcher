@@ -62,6 +62,14 @@ class NotifListener : NotificationListenerService() {
                 if (title.isBlank() && text.isBlank()) null else DuetItem(n.key, title, text, n.postTime, n.notification.contentIntent)
             }
         _duet.value = duet
+        // 最新の 1 件は、通知を消した後も残す(2026-12-06 剛さん「返信待ちというより、Claude からの最新のメッセージを見せて」)。開く先(PendingIntent)は残せない
+        duet.firstOrNull()?.let { d ->
+            val cur = _duetLast.value
+            if (cur == null || d.time >= cur.time && (d.title != cur.title || d.text != cur.text || d.time != cur.time)) {
+                _duetLast.value = d.copy(open = null)
+                getSharedPreferences(DUET_PREFS, MODE_PRIVATE).edit().putString("title", d.title).putString("text", d.text).putLong("time", d.time).apply()
+            }
+        }
         _duetActivity.value = active.firstOrNull { it.packageName == DUET_PKG && it.isOngoing }?.notification?.extras?.let { ex ->
             listOfNotNull(ex.getCharSequence(Notification.EXTRA_TITLE), ex.getCharSequence(Notification.EXTRA_TEXT)).joinToString(" · ")
         }?.ifBlank { null }
@@ -79,6 +87,17 @@ class NotifListener : NotificationListenerService() {
         private val _duet = MutableStateFlow<List<DuetItem>>(emptyList())
         /** Claude Duet の通知(返信待ちなど)。新しい順 */
         val duet: StateFlow<List<DuetItem>> = _duet
+        private const val DUET_PREFS = "duet_last"
+        private val _duetLast = MutableStateFlow<DuetItem?>(null)
+        /** Claude Duet の最新のメッセージ(通知を消した後も残る。端末の中だけに保存) */
+        val duetLast: StateFlow<DuetItem?> = _duetLast
+        /** 保存してある最新のメッセージを読む(起動直後、通知がまだ来ていない時用) */
+        fun loadDuetLast(context: Context) {
+            if (_duetLast.value != null) return
+            val sp = context.getSharedPreferences(DUET_PREFS, Context.MODE_PRIVATE)
+            val t = sp.getLong("time", 0L); if (t == 0L) return
+            _duetLast.value = DuetItem("last", sp.getString("title", "").orEmpty(), sp.getString("text", "").orEmpty(), t, null)
+        }
         private val _duetActivity = MutableStateFlow<String?>(null)
         /** Claude Duet の常駐通知(作業中の表示)。無ければ null */
         val duetActivity: StateFlow<String?> = _duetActivity
