@@ -286,7 +286,7 @@ fun LauncherApp(surface: Surface) {
             .fillMaxSize()
             .background(bg)
             // グラデーションの配色は、ステータスバー・操作バーの裏まで同じ地を敷く(帯が単色で残らないように)
-            .then(if (palette.gradient.size >= 2) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(palette.gradient)) else Modifier)
+            .then(if (palette.backdrop.size >= 2) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(palette.backdrop)) else Modifier)
             // IME は含めない(含めるとキーボードが出た瞬間にグリッド全体が縮む)
             .windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
     ) {

@@ -90,7 +90,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val p = LocalPalette.current
-    Column(modifier.fillMaxSize().then(if (p.gradient.size >= 2) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(p.gradient)) else Modifier.background(p.bg))) {
+    Column(modifier.fillMaxSize().then(if (p.backdrop.size >= 2) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(p.backdrop)) else Modifier.background(p.bg))) {
         // TASK も v0.40 から他のページと同じグリッド(Trinity の画面は LauncherApp が上に重ねて出す)
         if (side != null) {
             // 左(カバーと同じ 16 列)と右(側パネル)を 1 枚のマス目として、間の溝なしで敷き詰める(2026-11-01 剛さん「タイルをびっしり」)。

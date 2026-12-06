@@ -50,7 +50,21 @@ data class Palette(
     val gradient: List<Color> = emptyList(),
     /** 部品を角の丸い浮いたカードで描く(CLAUDE ページ)。対応する部品だけが読む */
     val cards: Boolean = false,
-)
+) {
+    /**
+     * 画面全体に敷く地(左上 → 右下の斜めグラデーション)。gradient があればそれ、無ければ床の段(上→下)を少し強めて使う。
+     * 2026-12-06 から床のモザイクは描かず、全ページこの地にした
+     */
+    val backdrop: List<Color> get() = when {
+        gradient.size >= 2 -> gradient
+        floor.size >= 2 -> listOf(
+            androidx.compose.ui.graphics.lerp(floor.first(), Color.White, 0.08f),
+            floor[floor.size / 2],
+            androidx.compose.ui.graphics.lerp(floor.last(), Color.Black, 0.18f),
+        )
+        else -> emptyList()
+    }
+}
 
 /**
  * CLAUDE(旧 TASK): Claude の色(テラコッタ #D97757)を軸に、やわらかいグラデーションの地と浮いたカード。

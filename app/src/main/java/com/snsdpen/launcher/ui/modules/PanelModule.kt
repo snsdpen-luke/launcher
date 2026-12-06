@@ -283,7 +283,7 @@ private fun TileMosaic(brand: Color, cols: Int, rows: Int, pulse: TilePulse, hea
                 // 見出し(アイコンと名前の下のマスだけ): 壁と同じグレー(左が明るく右が暗い + 揺らぎ)。拍は乗せない
                 val t = (col.toFloat() / (headerCols - 1).coerceAtLeast(1) * 0.7f + ((com.snsdpen.launcher.ui.stableHash(col, row, 9) % 5) - 2) * 0.06f).coerceIn(0f, 1f)
                 val color = lerp(headerTones.first(), headerTones.last(), t)
-                drawTile(color, topLeft = androidx.compose.ui.geometry.Offset(col * (cw + g), row * (ch + g)), size = androidx.compose.ui.geometry.Size(cw, ch))
+                drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(col * (cw + g), row * (ch + g)), size = androidx.compose.ui.geometry.Size(cw, ch))
                 continue
             }
             val d = (col.toFloat() / (c - 1).coerceAtLeast(1)) * 0.5f + (row.toFloat() / (r - 1).coerceAtLeast(1)) * 0.5f
@@ -291,7 +291,7 @@ private fun TileMosaic(brand: Color, cols: Int, rows: Int, pulse: TilePulse, hea
             f += ((com.snsdpen.launcher.ui.stableHash(col, row, 5) % 5) - 2) * 0.02f
             f += pulse.cur[(row * c + col).coerceIn(0, pulse.cur.size - 1)]
             val color = if (f >= 0f) lerp(brand, Color.White, f.coerceIn(0f, 0.9f)) else lerp(brand, Color.Black, (-f).coerceIn(0f, 0.85f))
-            drawTile(color, topLeft = androidx.compose.ui.geometry.Offset(col * (cw + g), row * (ch + g)), size = androidx.compose.ui.geometry.Size(cw, ch))
+            drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(col * (cw + g), row * (ch + g)), size = androidx.compose.ui.geometry.Size(cw, ch))
         }
     }
 }
