@@ -94,3 +94,7 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 19)
 - 常時アニメ・定期の読み直しは表示中のみ。ループは `WhileResumed`(ui/Theme.kt、repeatOnLifecycle RESUMED)で包む。裏で 0.0% を実機で確認済み(2026-09-19)
 - 毎秒・毎 0.7 秒の状態は自分の Composable に閉じる(グリッド本体のラムダで読むと全モジュールが再構成される)
 - LayoutState.version の既定値は 1 に固定(変えない)。Json は encodeDefaults = true(既定値省略で移行が空振りする)
+
+## 外出先でスマホへ入れる(2026-12-06)
+
+`tools/publish-apk.sh` = ビルド → Trinity のデータ置き場(`~/Library/Application Support/Trinity/launcher.apk` と `launcher.version`)に置く → Tailscale のファイル送信で `z-fold8` へ送る(`--no-send` で置くだけ)。USB も家の Wi-Fi も要らない。署名はこの Mac のデバッグ鍵で、スマホに入っているものと同じなので上書きできる。Trinity 側には `/<鍵>/launcher`(版とダウンロードボタンの 1 枚)と `/<鍵>/launcher.apk` がある。Mac の Tailscale アプリはサンドボックスでファイルを読めないので、送信は標準入力から渡す。
