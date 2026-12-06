@@ -1,5 +1,6 @@
 package com.snsdpen.launcher.ui
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.em
 
 import androidx.compose.material3.MaterialTheme
@@ -55,15 +56,8 @@ data class Palette(
      * 画面全体に敷く地(左上 → 右下の斜めグラデーション)。gradient があればそれ、無ければ床の段(上→下)を少し強めて使う。
      * 2026-12-06 から床のモザイクは描かず、全ページこの地にした
      */
-    val backdrop: List<Color> get() = when {
-        gradient.size >= 2 -> gradient
-        floor.size >= 2 -> listOf(
-            androidx.compose.ui.graphics.lerp(floor.first(), Color.White, 0.08f),
-            floor[floor.size / 2],
-            androidx.compose.ui.graphics.lerp(floor.last(), Color.Black, 0.18f),
-        )
-        else -> emptyList()
-    }
+    /** 地の色。マットな単色(2026-12-06 剛さん「グラデーションが強すぎる」)。濃い配色は床の中間の色 */
+    val backdrop: List<Color> get() = (if (floor.size >= 2) floor[floor.size / 2] else bg).let { listOf(it, it) }
 }
 
 /**
@@ -354,34 +348,38 @@ val NotifOrange = Color(0xFFFF7A00)
 val TileRadius = 4.dp
 val TileShape = androidx.compose.foundation.shape.RoundedCornerShape(TileRadius)
 
-/** 1 枚のタイルの縦のグラデーション: 上をわずかに明るく、下をわずかに暗く(透明度は元の色のまま) */
-fun tileBrush(color: Color): androidx.compose.ui.graphics.Brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-    listOf(
-        androidx.compose.ui.graphics.lerp(color, Color.White.copy(alpha = color.alpha), 0.14f),
-        color,
-        androidx.compose.ui.graphics.lerp(color, Color.Black.copy(alpha = color.alpha), 0.07f),
-    ),
-)
+// 2026-12-06 剛さん「グラデーションが強すぎる。単色はマットに。キーボードのようなデザインに」(参考: MelGeek O2 ほか)
+// → タイルはキーキャップ: 単色のマットな天面 + 下に 1 段濃い縁(キーの側面)。グラデーションは使わない
 
-/** Modifier.background の代わり: 角の丸いグラデーションのタイル */
-fun androidx.compose.ui.Modifier.tile(color: Color): androidx.compose.ui.Modifier =
-    if (color.alpha == 0f) this else this.background(tileBrush(color), TileShape)
+/** キーの側面の色(天面より 1 段濃い。透明度は保つ) */
+fun keySide(color: Color): Color = androidx.compose.ui.graphics.lerp(color, Color.Black.copy(alpha = color.alpha), 0.22f)
 
-/** DrawScope.drawRect の代わり: 角の丸いグラデーションのタイル */
-fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTile(
-    color: Color, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size,
+/** キーキャップを描く: 全体を側面の色で塗り、天面を lip だけ短く重ねる */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawKeycap(
+    color: Color, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size, radius: Float, lip: Float,
 ) {
     if (color.alpha == 0f || size.width <= 0f || size.height <= 0f) return
-    val r = TileRadius.toPx().coerceAtMost(minOf(size.width, size.height) / 2f)
-    drawRoundRect(
-        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-            listOf(
-                androidx.compose.ui.graphics.lerp(color, Color.White.copy(alpha = color.alpha), 0.14f),
-                color,
-                androidx.compose.ui.graphics.lerp(color, Color.Black.copy(alpha = color.alpha), 0.07f),
-            ),
-            startY = topLeft.y, endY = topLeft.y + size.height,
-        ),
-        topLeft = topLeft, size = size, cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r),
-    )
+    val r = radius.coerceAtMost(minOf(size.width, size.height) / 2f)
+    val cr = androidx.compose.ui.geometry.CornerRadius(r, r)
+    val l = lip.coerceAtMost(size.height / 3f)
+    // 半透明の色は重ね塗りで濃くなるので、縁を付けず 1 枚で描く
+    if (color.alpha < 1f) { drawRoundRect(color, topLeft, size, cr); return }
+    drawRoundRect(keySide(color), topLeft, size, cr)
+    drawRoundRect(color, topLeft, androidx.compose.ui.geometry.Size(size.width, size.height - l), cr)
 }
+
+/** 角丸のキーキャップの板(カード・大きなボタン用)。radius と lip を指定 */
+fun androidx.compose.ui.Modifier.keycap(color: Color, radius: androidx.compose.ui.unit.Dp, lip: androidx.compose.ui.unit.Dp): androidx.compose.ui.Modifier =
+    this.drawBehind { drawKeycap(color, androidx.compose.ui.geometry.Offset.Zero, size, radius.toPx(), lip.toPx()) }
+
+/** Modifier.background の代わり: 1 マスのキーキャップ */
+fun androidx.compose.ui.Modifier.tile(color: Color): androidx.compose.ui.Modifier =
+    if (color.alpha == 0f) this else this.keycap(color, TileRadius, TileLip)
+
+/** 1 マスのキーの側面の高さ */
+val TileLip = 2.dp
+
+/** DrawScope.drawRect の代わり: 1 マスのキーキャップ */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTile(
+    color: Color, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size,
+) = drawKeycap(color, topLeft, size, TileRadius.toPx(), TileLip.toPx())

@@ -1,5 +1,8 @@
 package com.snsdpen.launcher.ui.modules
 
+import com.snsdpen.launcher.ui.drawKeycap
+import androidx.compose.ui.graphics.drawscope.clipRect
+
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -94,45 +97,29 @@ private fun SliderModule(scope: ModuleScope) {
             ) { change, dx -> change.consume(); x += dx; apply(x, size.width.toFloat()) }
         }
     else Modifier
-    // 2026-12-06 剛さん「タイルっぽすぎて面白くない」→ 車の計器のような 1 本のバー。
-    // 暗いガラスの溝に、値まで光る帯(左が暗く右が明るい)。目盛りを刻み、先端に光の点。左に記号、右に数字
+    // 2026-12-06 剛さん「タイルっぽすぎる」「マットに、キーボードのように」→ 横長のキー 1 本(スペースキー)。
+    // 暗いマットなキーの天面を、値まで単色で塗る。目盛りと先端の白い線だけ。光沢や光は付けない
     val glyph = if (isBrightness) "☀" else "♪"
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
-    Box(
-        Modifier.fillMaxSize()
-            .clip(shape)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.07f), Color.Black.copy(alpha = 0.25f))))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), shape)
-            .then(gesture),
-    ) {
+    val base = lerp(p.backdrop.first(), p.fg, 0.14f)
+    val lip = com.snsdpen.launcher.ui.TileLip * 2
+    val radius = 8.dp
+    Box(Modifier.fillMaxSize().then(gesture)) {
         Canvas(Modifier.fillMaxSize()) {
+            val r = radius.toPx(); val l = lip.toPx()
+            drawKeycap(base, Offset.Zero, size, r, l)
             val w = size.width * level
-            if (w > 0f) {
-                drawRect(
-                    androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(lerp(shade, Color.Black, 0.55f), shade), startX = 0f, endX = w.coerceAtLeast(1f)),
-                    size = Size(w, size.height),
-                )
-                // 帯の上半分に光沢
-                drawRect(
-                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.Transparent), endY = size.height * 0.55f),
-                    size = Size(w, size.height * 0.55f),
-                )
-                // 先端の光
-                drawCircle(
-                    androidx.compose.ui.graphics.Brush.radialGradient(listOf(shade.copy(alpha = 0.9f), Color.Transparent), center = Offset(w, size.height / 2), radius = size.height * 0.9f),
-                    radius = size.height * 0.9f, center = Offset(w, size.height / 2),
-                )
-                drawRect(Color.White.copy(alpha = 0.85f), topLeft = Offset(w - 1.5.dp.toPx(), size.height * 0.18f), size = Size(3.dp.toPx(), size.height * 0.64f))
-            }
+            if (w > 0f) clipRect(right = w) { drawKeycap(shade, Offset.Zero, size, r, l) }
+            val faceH = size.height - l
             // 目盛り(10 等分。5 は長く)
             for (k in 1 until 10) {
                 val x = size.width * k / 10f
                 val len = if (k == 5) 0.30f else 0.16f
-                drawRect(Color.White.copy(alpha = 0.22f), topLeft = Offset(x - 0.5.dp.toPx(), size.height * (1f - len)), size = Size(1.dp.toPx(), size.height * len))
+                drawRect(Color.Black.copy(alpha = 0.28f), topLeft = Offset(x - 0.5.dp.toPx(), faceH * (1f - len)), size = Size(1.dp.toPx(), faceH * len))
             }
+            if (w > 0f && level < 1f) drawRect(Color.White.copy(alpha = 0.9f), topLeft = Offset(w - 1.5.dp.toPx(), faceH * 0.2f), size = Size(3.dp.toPx(), faceH * 0.6f))
         }
-        Text(glyph, color = Color.White.copy(alpha = 0.92f), fontSize = 22.sp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp))
+        Text(glyph, color = Color.White.copy(alpha = 0.92f), fontSize = 22.sp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp, bottom = lip))
         Text("${Math.round(level * 100)}", color = Color.White.copy(alpha = 0.92f), fontSize = 22.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp))
+            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 14.dp, bottom = lip))
     }
 }
