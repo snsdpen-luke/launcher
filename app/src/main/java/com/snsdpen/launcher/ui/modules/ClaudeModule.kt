@@ -44,6 +44,9 @@ import com.snsdpen.launcher.ui.GridGap
 import com.snsdpen.launcher.ui.LocalPalette
 import com.snsdpen.launcher.ui.openOutside
 import com.snsdpen.launcher.ui.matte
+import com.snsdpen.launcher.ui.cardFace
+import com.snsdpen.launcher.ui.cardPressed
+import com.snsdpen.launcher.ui.cardChip
 
 const val REF_CLAUDE = "claude"
 
@@ -122,14 +125,14 @@ private fun ClaudeArea(scope: ModuleScope) {
         }
         // ---- Claude Code ----
         Pressable(scope, ::openCode, Modifier.fillMaxWidth().height(codeH),
-            solid(if (p.cards) Color(0xFFF8F5F3) else p.fg.copy(alpha = 0.09f)),
-            solid(if (p.cards) Color(0xFFE9E3DF) else p.fg.copy(alpha = 0.22f)),
+            solid(if (p.cards) p.cardFace else p.fg.copy(alpha = 0.09f)),
+            solid(if (p.cards) p.cardPressed else p.fg.copy(alpha = 0.22f)),
             radius = if (p.cards) 14.dp else 0.dp, lift = if (p.cards) 6.dp else 0.dp) {
             Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Claude Code の顔(ドットのキャラ)を点の代わりに
                 if (p.cards) com.snsdpen.launcher.ui.ClaudeMark(body = Color(0xFFD97757), ink = Color(0xFF1F1E1D), modifier = Modifier.padding(end = 12.dp).width(34.dp).height(34.dp))
                 Text("Claude Code", color = p.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
-                Text("新しい作業 ›", color = if (p.cards) p.fg else p.fgDim, fontSize = 15.sp, modifier = if (p.cards) Modifier.background(Color(0xFFE7E0DA), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier)
+                Text("新しい作業 ›", color = if (p.cards) p.fg else p.fgDim, fontSize = 15.sp, modifier = if (p.cards) Modifier.background(p.cardChip, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 6.dp) else Modifier)
             }
         }
     }
@@ -138,12 +141,12 @@ private fun ClaudeArea(scope: ModuleScope) {
 /** Duet の通知 1 件。白い札にして、オレンジの板の上で押せる所だと分かるように */
 @Composable
 private fun DuetRow(item: DuetItem, scope: ModuleScope, rowMin: Dp, round: Boolean, onClick: () -> Unit) {
-    Pressable(scope, onClick, Modifier.fillMaxWidth().heightIn(min = rowMin), solid(Color(0xFFF8F5F3)), solid(Color(0xFFE9E3DF)),
+    Pressable(scope, onClick, Modifier.fillMaxWidth().heightIn(min = rowMin), solid(LocalPalette.current.cardFace), solid(LocalPalette.current.cardPressed),
         radius = if (round) 10.dp else 0.dp, lift = if (round) 4.dp else 0.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                if (item.title.isNotBlank()) Text(item.title, color = Color(0xFF2B2B2B), fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (item.text.isNotBlank()) Text(item.text, color = Color(0xFF555555), fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (item.title.isNotBlank()) Text(item.title, color = LocalPalette.current.fg, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (item.text.isNotBlank()) Text(item.text, color = LocalPalette.current.fgDim, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
             Text("›", color = ClaudeOrange, fontSize = 24.sp)
