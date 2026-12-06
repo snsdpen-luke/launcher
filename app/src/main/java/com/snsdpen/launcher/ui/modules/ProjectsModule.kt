@@ -98,21 +98,21 @@ private fun ProjectsModule(scope: ModuleScope) {
         Row(Modifier.fillMaxWidth().height(HeaderH).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             if (p.cards) Box(Modifier.size(8.dp).background(p.accent, androidx.compose.foundation.shape.CircleShape)) else Marker(p.fg)
             Spacer(Modifier.width(10.dp))
-            Text("プロジェクト", color = p.fg, fontSize = 12.sp)
-            Spacer(Modifier.weight(1f))
+            // The heading yields first: chips keep their full width, the heading ellipsizes on narrow panels
+            Text("プロジェクト", color = p.fg, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (data.at != 0L && data.error != null) Text("Mac に届きません", color = p.fgDim, fontSize = 13.sp, modifier = Modifier.padding(end = 6.dp))
             // 2026-12-06 剛さん「新しいセッションを作る所を、プロジェクトの枠の中に」「新規プロジェクトのボタンも」「秘書のリンクは消してよい」
             // → 新規セッション = claude.ai/code、新規プロジェクト = プロジェクトの一覧(claude.ai/code/projects。作るボタンはその画面にある)。どちらも Claude アプリで開く
             if (!edit) {
                 val ctx = androidx.compose.ui.platform.LocalContext.current
                 @Composable fun chip(label: String, bg: Color, ink: Color, url: String) = Text(
-                    label, color = ink, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1,
+                    label, color = ink, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, softWrap = false,
                     modifier = tap(Modifier.padding(end = 6.dp).background(bg, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))) {
                         com.snsdpen.launcher.ui.openOutside(ctx, android.net.Uri.parse(url))
                     }.padding(horizontal = 9.dp, vertical = 4.dp),
                 )
-                chip("＋ 新規セッション", p.accent, Color.White, "https://claude.ai/code")
-                chip("＋ 新規プロジェクト", if (p.cards) p.cardChip else p.fg.copy(alpha = 0.12f), p.fg, "https://claude.ai/code/projects")
+                chip("＋ セッション", p.accent, Color.White, "https://claude.ai/code")
+                chip("＋ プロジェクト", if (p.cards) p.cardChip else p.fg.copy(alpha = 0.12f), p.fg, "https://claude.ai/code/projects")
             }
         }
         if (!Trinity.enabled) { Note("Trinity が未設定です", p.fgDim); return@Column }
@@ -122,7 +122,7 @@ private fun ProjectsModule(scope: ModuleScope) {
         // 2026-12-06 剛さん「一覧の文字をもう少し小さく、全部ひとつに収まるように」
         // → 閉じている間は、行の高さを「使える高さ ÷ 件数」まで詰める(下限 20dp、上限は 0.85 マス分)。開けば今まで通り送れる
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
-        val fitH = (maxHeight / data.boards.size).coerceIn(20.dp, (scope.cell + com.snsdpen.launcher.ui.GridGap) * 0.85f)
+        val fitH = (maxHeight / data.boards.size).coerceIn(20.dp, maxOf(20.dp, (scope.cell + com.snsdpen.launcher.ui.GridGap) * 0.85f))   // cap < 20dp is possible on small cells: never pass an empty range
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = !edit)) {
             data.boards.forEach { b ->
                 val open = b.id in Opened.ids

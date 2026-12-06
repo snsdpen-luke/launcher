@@ -208,38 +208,39 @@ private fun MeterModule(scope: ModuleScope) {
             else -> null
         }
         val horizontal = cols == 2
+        // 2026-12-06 剛さん「主張を控えめに。正方形の半分の長方形ぐらいに色をつけて、その上に文字」
+        // → 1 マスの下半分だけを色の板にし、名前は上半分に地の文字色で書く(板の上に文字は載せない)
+        @Composable
+        fun half(m: Modifier, color: Color, text: String, lit: Boolean) {
+            Column(m) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
+                    Text(text, color = if (lit) p.fg else p.fgDim, fontSize = 7.sp, lineHeight = 8.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 1.dp, bottom = 2.dp))
+                }
+                Box(Modifier.weight(1f).fillMaxWidth().tile(color))
+            }
+        }
         @Composable
         fun cellLeft(m: Modifier) {
             if (def.metric == "battery") {
                 val on = metric != null
-                Box(m.tile(if (on) batShade else empty), contentAlignment = Alignment.BottomStart) {
-                    Text(if (note == "CHG") "$label·CHG" else label, color = if (on) (if (batShade.luminance() > 0.4f) InkDark else InkLight) else p.fgDim, fontSize = 7.sp, lineHeight = 8.sp, modifier = Modifier.padding(2.dp))
-                }
+                half(m, if (on) batShade else empty, if (note == "CHG") "$label·CHG" else label, on)
             } else {
                 val a = if (off) 0f else 0.12f + 0.88f * (pct / 100f)
-                Box(m.tile(if (off) empty else shade.copy(alpha = a)), contentAlignment = Alignment.BottomStart) {
-                    Text(label, color = if (!off && pct >= 50) ink else p.fgDim, fontSize = 7.sp, lineHeight = 8.sp, modifier = Modifier.padding(2.dp))
-                }
+                half(m, if (off) empty else shade.copy(alpha = a), label, !off)
             }
         }
         @Composable
         fun cellRight(m: Modifier) {
             if (def.metric == "battery") {
                 val on = metric != null && pct > 50
-                Box(m.tile(if (on) batShade else empty)) {}
+                half(m, if (on) batShade else empty, if (metric != null) "${pct}%" else "", on)
             } else {
                 val on = !off
                 val tap = if (action != null && !scope.editMode) Modifier.clickable(
                     interactionSource = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                     indication = null, onClick = action,
                 ) else Modifier
-                // 文字は左マスのラベルと同じ位置・大きさ(左下 7sp)。ON / OFF / DATA が並んでも段が揃う
-                Box(m.then(tap).tile(if (on) shade else empty), contentAlignment = Alignment.BottomStart) {
-                    Text(
-                        if (def.metric == "signal") "DATA" else if (on) "ON" else "OFF",
-                        color = if (on) ink else p.fgDim, fontSize = 7.sp, lineHeight = 8.sp, modifier = Modifier.padding(2.dp),
-                    )
-                }
+                half(m.then(tap), if (on) shade else empty, if (def.metric == "signal") "DATA" else if (on) "ON" else "OFF", on)
             }
         }
         if (horizontal) {
