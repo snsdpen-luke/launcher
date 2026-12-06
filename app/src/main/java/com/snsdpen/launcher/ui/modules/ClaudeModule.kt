@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,13 +36,15 @@ const val REF_CLAUDE = "claude"
 
 /** Claude アプリ(Android)。Claude Code もこのアプリの中で開く */
 private const val ClaudePkg = "com.anthropic.claude"
+/** Claude Duet(Anthropic の別アプリ。中の名前は aibo) */
+private const val DuetPkg = "com.anthropic.aibo"
 
 /** Claude の地の色(押せる所の目印。どの配色でも白文字が読める濃さ) */
 private val ClaudeOrange = Color(0xFFC96442)
 
 /**
- * CLAUDE ページ(旧 TASK)の大きなボタン 2 つ: 「Claude Code」と「Claude」(2026-12-06 剛さん)。
- * 車の中でも触るので、1 回押せば開く・半分の幅いっぱい・文字は大きく。押している間は色が変わる
+ * CLAUDE ページ(旧 TASK)の大きなボタン 3 つ(2026-12-06 剛さん): 左半分に主役の「Claude Code」、右半分に「Claude Duet」と「Claude」を上下に。
+ * 車の中でも触るので、1 回押せば開く・文字は大きく。押している間は色が変わる
  */
 val ClaudeSpec = ModuleSpec(
     kind = REF_CLAUDE,
@@ -55,21 +58,26 @@ val ClaudeSpec = ModuleSpec(
 private fun ClaudeButtons(scope: ModuleScope) {
     val context = LocalContext.current
     fun openCode() = openOutside(context, android.net.Uri.parse("https://claude.ai/code"))
-    fun openApp() {
-        val launch = context.packageManager.getLaunchIntentForPackage(ClaudePkg)
-            ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-        if (launch == null || runCatching { context.startActivity(launch) }.isFailure)
-            openOutside(context, android.net.Uri.parse("https://claude.ai"))
+    fun launch(pkg: String): Boolean {
+        val i = context.packageManager.getLaunchIntentForPackage(pkg)
+            ?.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED) ?: return false
+        return runCatching { context.startActivity(i) }.isSuccess
     }
+    fun openApp() { if (!launch(ClaudePkg)) openOutside(context, android.net.Uri.parse("https://claude.ai")) }
+    fun openDuet() { launch(DuetPkg) }
+    val hasDuet = androidx.compose.runtime.remember { context.packageManager.getLaunchIntentForPackage(DuetPkg) != null }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(GridGap)) {
-        BigButton("Claude Code", "プロジェクトと作業", main = true, scope = scope, modifier = Modifier.weight(1f), onClick = ::openCode)
-        BigButton("Claude", "チャット", main = false, scope = scope, modifier = Modifier.weight(1f), onClick = ::openApp)
+        BigButton("Claude Code", "プロジェクトと作業", main = true, scope = scope, modifier = Modifier.weight(1f).fillMaxHeight(), onClick = ::openCode)
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(GridGap)) {
+            if (hasDuet) BigButton("Claude Duet", null, main = false, scope = scope, modifier = Modifier.weight(1f).fillMaxWidth(), onClick = ::openDuet)
+            BigButton("Claude", if (hasDuet) null else "チャット", main = false, scope = scope, modifier = Modifier.weight(1f).fillMaxWidth(), onClick = ::openApp)
+        }
     }
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun BigButton(title: String, sub: String, main: Boolean, scope: ModuleScope, modifier: Modifier, onClick: () -> Unit) {
+private fun BigButton(title: String, sub: String?, main: Boolean, scope: ModuleScope, modifier: Modifier, onClick: () -> Unit) {
     val p = LocalPalette.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -84,10 +92,10 @@ private fun BigButton(title: String, sub: String, main: Boolean, scope: ModuleSc
         interactionSource = source, indication = null,
         onClick = onClick, onLongClick = { scope.emit(ModuleEvent.EnterEdit) },
     )
-    Box(modifier.fillMaxHeight().background(bg).then(tap).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
+    Box(modifier.background(bg).then(tap).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterStart) {
         Column {
             Text(title, color = ink, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-            if (scope.span.h >= 3) Text(sub, color = ink.copy(alpha = 0.8f), fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1)
+            if (sub != null && scope.span.h >= 3) Text(sub, color = ink.copy(alpha = 0.8f), fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1)
         }
     }
 }
