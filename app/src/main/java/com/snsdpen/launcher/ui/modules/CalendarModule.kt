@@ -1,5 +1,7 @@
 package com.snsdpen.launcher.ui.modules
 
+import com.snsdpen.launcher.ui.tile
+import com.snsdpen.launcher.ui.drawTile
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -168,7 +170,7 @@ private fun CalendarModule(scope: ModuleScope) {
                         else -> p.fg.copy(alpha = 0.32f)
                     }
                     Box(
-                        Modifier.size(scope.cell).background(fill).then(
+                        Modifier.size(scope.cell).tile(fill).then(
                             if (edit) Modifier else Modifier.clickable(
                                 interactionSource = remember { MutableInteractionSource() }, indication = null,
                             ) { scope.emit(ModuleEvent.OpenCalendar) }

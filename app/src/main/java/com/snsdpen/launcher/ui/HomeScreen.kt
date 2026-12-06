@@ -109,12 +109,14 @@ fun HomeScreen(
                         editMode = editMode, selectedRef = selectedRef, onSelect = onSelect, onEnterEdit = onEnterEdit, onEvent = onEvent,
                         notifCounts = notifCounts, onArrange = onArrange, onResize = onResize,
                         modifier = Modifier.width(coverW).fillMaxHeight(), onQuick = onOpenQuick,
+                        floorFade = com.snsdpen.launcher.ui.FloorFade(right = false),
                     )
                     androidx.compose.foundation.layout.Spacer(Modifier.width(g))
                     ModuleGrid(
                         placed = side.placed, spec = side.spec, face = side.face, page = page, surface = surface, layout = layout, apps = apps,
                         editMode = editMode, selectedRef = selectedRef, onSelect = side.onSelect, onEnterEdit = onEnterEdit, onEvent = onEvent,
                         notifCounts = notifCounts, onArrange = side.onArrange, onResize = side.onResize,
+                        floorFade = com.snsdpen.launcher.ui.FloorFade(left = false),
                         modifier = Modifier.width(sideW).fillMaxHeight().onGloballyPositioned { c ->
                             val b = c.boundsInWindow()
                             side.onBounds(android.graphics.Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt()))

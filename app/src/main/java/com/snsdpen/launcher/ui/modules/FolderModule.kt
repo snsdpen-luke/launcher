@@ -1,5 +1,7 @@
 package com.snsdpen.launcher.ui.modules
 
+import com.snsdpen.launcher.ui.tile
+import com.snsdpen.launcher.ui.drawTile
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -58,7 +60,7 @@ private fun FolderModule(scope: ModuleScope) {
         val blink = com.snsdpen.launcher.ui.blinkAlpha(notified)
         // 未読があるときは■の 1 マスがオレンジで明滅する
         Box(Modifier.size(scope.cell), contentAlignment = Alignment.Center) {
-            if (notified) Box(Modifier.fillMaxSize().background(com.snsdpen.launcher.ui.NotifOrange.copy(alpha = blink)))
+            if (notified) Box(Modifier.fillMaxSize().tile(com.snsdpen.launcher.ui.NotifOrange.copy(alpha = blink)))
             Marker(marker)
         }
         Spacer(Modifier.width(2.dp))

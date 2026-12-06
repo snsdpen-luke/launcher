@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -42,12 +43,22 @@ val LinkSpec = ModuleSpec(
 private fun LinkModule(scope: ModuleScope) {
     val p = LocalPalette.current
     val def = scope.layout.links.firstOrNull { it.id == scope.id } ?: return
-    // アプリの行と同じ形: 1 マスのアイコン(鎖の輪)+ 小さい名前をアイコンの縦中央に揃える。ドメインは出さない(名前が空の時だけ)
+    // アプリの行と同じ形: 1 マスのアイコン(開くアプリの白黒アイコンか鎖の輪)+ 小さい名前をアイコンの縦中央に揃える。ドメインは出さない(名前が空の時だけ)
     Row(
         Modifier.fillMaxSize().padding(end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LinkIcon(size = scope.cell, tile = p.fg.copy(alpha = 0.08f), ink = p.fg)
+        // 開く専用のアプリがあれば、そのアイコンを白黒で(2026-11-01 剛さん「リンク先ごとのマークに」)。無ければ鎖の輪
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val appIcon by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, def.url) {
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { com.snsdpen.launcher.data.LinkAppIcon.get(context, def.url) }
+        }
+        val icon = appIcon
+        if (icon != null) androidx.compose.foundation.Image(
+            bitmap = icon, contentDescription = null,
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }),
+            modifier = Modifier.size(scope.cell),
+        ) else LinkIcon(size = scope.cell, tile = p.fg.copy(alpha = 0.08f), ink = p.fg)
         Spacer(Modifier.width(6.dp))
         Text(
             def.name.ifBlank { domainOf(def.url) },

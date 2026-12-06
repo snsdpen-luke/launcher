@@ -1,5 +1,7 @@
 package com.snsdpen.launcher.ui.modules
 
+import com.snsdpen.launcher.ui.tile
+import com.snsdpen.launcher.ui.drawTile
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -102,7 +104,7 @@ private fun SliderModule(scope: ModuleScope) {
                 val t = c.toFloat() / (cols - 1).coerceAtLeast(1)
                 val jitter = ((stableHash(c, r, 11) % 5) - 2) * 0.02f
                 val color = if (on) lerp(lerp(shade, Color.Black, 0.35f), shade, (t + jitter).coerceIn(0f, 1f)) else empty
-                drawRect(color, topLeft = Offset(c * (cw + g), r * (ch + g)), size = Size(cw, ch))
+                drawTile(color, topLeft = Offset(c * (cw + g), r * (ch + g)), size = Size(cw, ch))
             }
         }
         Text(label, color = p.fg.copy(alpha = 0.85f), fontSize = 7.sp, lineHeight = 8.sp, modifier = Modifier.align(Alignment.BottomStart).padding(3.dp))
