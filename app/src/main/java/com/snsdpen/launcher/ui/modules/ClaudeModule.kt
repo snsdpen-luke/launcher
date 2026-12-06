@@ -109,7 +109,8 @@ private fun ClaudeArea(scope: ModuleScope) {
                         Spacer(Modifier.width(14.dp))
                     }
                     Text("Claude Duet", color = ink, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
-                    Text("開く ›", color = if (p.cards) p.cardFace else Color.White, fontSize = 17.sp, modifier = if (p.cards) Modifier.background(p.fg, androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(horizontal = 14.dp, vertical = 6.dp) else Modifier)
+                    // 2026-12-06 剛さん「開く の文字はいらない。矢印だけでいい」
+                    Text("›", color = if (p.cards) p.fgDim else Color.White, fontSize = 34.sp, lineHeight = 36.sp)
                 }
                 activity?.let { Text(it, color = dim, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
                 Spacer(Modifier.height(8.dp))

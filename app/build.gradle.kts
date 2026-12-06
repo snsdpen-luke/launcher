@@ -20,7 +20,7 @@ android {
         minSdk = 31
         targetSdk = 35
         versionCode = 40
-        versionName = "0.65.0"   // UI は BuildConfig.VERSION_NAME を読む。ここだけ上げればよい
+        versionName = "0.66.0"   // UI は BuildConfig.VERSION_NAME を読む。ここだけ上げればよい
         buildConfigField("String", "TRINITY_URL", "\"${trinityUrl.replace("\\", "").replace("\"", "")}\"")
     }
 
