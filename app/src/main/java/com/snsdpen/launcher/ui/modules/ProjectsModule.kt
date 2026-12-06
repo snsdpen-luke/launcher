@@ -1,6 +1,6 @@
 package com.snsdpen.launcher.ui.modules
 
-import com.snsdpen.launcher.ui.keycap
+import com.snsdpen.launcher.ui.matte
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -83,9 +83,8 @@ private fun ProjectsModule(scope: ModuleScope) {
     val Wait = if (p.cards) p.accent else WaitOrange
     val panel = if (p.cards) Modifier
         .padding(top = 10.dp)
-        .keycap(Color(0xFFF6F3F1), 12.dp, 5.dp)   // マットなキーキャップ(単色の天面 + 濃い側面)
-        .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-        .padding(bottom = 5.dp)
+        .matte(Color(0xFFF6F3F1), 14.dp, 6.dp)   // マットな板(濃淡 + 落ち影)
+        .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
         .padding(horizontal = 6.dp, vertical = 6.dp) else Modifier
     val rowH = (scope.cell + com.snsdpen.launcher.ui.GridGap) * 1.25f
     fun tap(m: Modifier, onClick: () -> Unit) = if (edit) m else m.combinedClickable(

@@ -1,5 +1,7 @@
 package com.snsdpen.launcher.ui
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.unit.em
 
@@ -348,38 +350,39 @@ val NotifOrange = Color(0xFFFF7A00)
 val TileRadius = 4.dp
 val TileShape = androidx.compose.foundation.shape.RoundedCornerShape(TileRadius)
 
-// 2026-12-06 剛さん「グラデーションが強すぎる。単色はマットに。キーボードのようなデザインに」(参考: MelGeek O2 ほか)
-// → タイルはキーキャップ: 単色のマットな天面 + 下に 1 段濃い縁(キーの側面)。グラデーションは使わない
+// 2026-12-06 剛さん「立体の縁は違う。マットな質感で、グラデーションと影をうまく使ってメリハリを。光沢は嫌い、でものっぺりさせない」
+// → 板(matte)は: 同じ色相の中だけで斜めに濃淡(左上 +5% 明 → 右下 -10% 暗。白い光は乗せない)+ やわらかい落ち影。
+//   メリハリは「同系色の濃い面と薄い面の塗り分け」で作る(各部品側)。1 マスのタイルは影なしの単色
 
-/** キーの側面の色(天面より 1 段濃い。透明度は保つ) */
-fun keySide(color: Color): Color = androidx.compose.ui.graphics.lerp(color, Color.Black.copy(alpha = color.alpha), 0.22f)
+/** 同系色の 1 段濃い面(塗り分け用) */
+fun deepTone(color: Color, amount: Float = 0.22f): Color = androidx.compose.ui.graphics.lerp(color, Color.Black.copy(alpha = color.alpha), amount)
 
-/** キーキャップを描く: 全体を側面の色で塗り、天面を lip だけ短く重ねる */
-fun androidx.compose.ui.graphics.drawscope.DrawScope.drawKeycap(
-    color: Color, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size, radius: Float, lip: Float,
+/** マットな面の濃淡(左上 → 右下)。同じ色の中の明暗だけ */
+fun matteBrush(color: Color): androidx.compose.ui.graphics.Brush = androidx.compose.ui.graphics.Brush.linearGradient(
+    // 明るい色(白い板)は暗くすると汚れて見えるので、明るさに応じて濃淡を弱める
+    listOf(androidx.compose.ui.graphics.lerp(color, Color.White, 0.05f), color, deepTone(color, 0.10f * (1f - 0.65f * color.luminance()))),
+)
+
+/** マットな板: やわらかい落ち影 + 濃淡の面。中身を角で切るなら後ろに clip を足す */
+fun androidx.compose.ui.Modifier.matte(color: Color, radius: androidx.compose.ui.unit.Dp, elevation: androidx.compose.ui.unit.Dp): androidx.compose.ui.Modifier {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(radius)
+    return this.shadow(elevation, shape, clip = false, ambientColor = Color(0x66000000), spotColor = Color(0x99000000)).background(matteBrush(color), shape)
+}
+
+/** 単色の角丸を描く(スライダーなど Canvas 用) */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSolid(
+    color: Color, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size, radius: Float,
 ) {
     if (color.alpha == 0f || size.width <= 0f || size.height <= 0f) return
     val r = radius.coerceAtMost(minOf(size.width, size.height) / 2f)
-    val cr = androidx.compose.ui.geometry.CornerRadius(r, r)
-    val l = lip.coerceAtMost(size.height / 3f)
-    // 半透明の色は重ね塗りで濃くなるので、縁を付けず 1 枚で描く
-    if (color.alpha < 1f) { drawRoundRect(color, topLeft, size, cr); return }
-    drawRoundRect(keySide(color), topLeft, size, cr)
-    drawRoundRect(color, topLeft, androidx.compose.ui.geometry.Size(size.width, size.height - l), cr)
+    drawRoundRect(color, topLeft, size, androidx.compose.ui.geometry.CornerRadius(r, r))
 }
 
-/** 角丸のキーキャップの板(カード・大きなボタン用)。radius と lip を指定 */
-fun androidx.compose.ui.Modifier.keycap(color: Color, radius: androidx.compose.ui.unit.Dp, lip: androidx.compose.ui.unit.Dp): androidx.compose.ui.Modifier =
-    this.drawBehind { drawKeycap(color, androidx.compose.ui.geometry.Offset.Zero, size, radius.toPx(), lip.toPx()) }
-
-/** Modifier.background の代わり: 1 マスのキーキャップ */
+/** Modifier.background の代わり: 1 マスのタイル(単色・角丸・影なし) */
 fun androidx.compose.ui.Modifier.tile(color: Color): androidx.compose.ui.Modifier =
-    if (color.alpha == 0f) this else this.keycap(color, TileRadius, TileLip)
+    if (color.alpha == 0f) this else this.background(color, TileShape)
 
-/** 1 マスのキーの側面の高さ */
-val TileLip = 2.dp
-
-/** DrawScope.drawRect の代わり: 1 マスのキーキャップ */
+/** DrawScope.drawRect の代わり: 1 マスのタイル */
 fun androidx.compose.ui.graphics.drawscope.DrawScope.drawTile(
     color: Color, topLeft: androidx.compose.ui.geometry.Offset, size: androidx.compose.ui.geometry.Size,
-) = drawKeycap(color, topLeft, size, TileRadius.toPx(), TileLip.toPx())
+) = drawSolid(color, topLeft, size, TileRadius.toPx())
