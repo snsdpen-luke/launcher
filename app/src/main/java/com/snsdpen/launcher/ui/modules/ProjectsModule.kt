@@ -26,6 +26,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,7 +61,7 @@ val ProjectsSpec = ModuleSpec(
 )
 
 private val HeaderH = 34.dp
-private val Wait = com.snsdpen.launcher.ui.NotifOrange
+private val WaitOrange = com.snsdpen.launcher.ui.NotifOrange
 private val Lanes = listOf("wait" to "返信待ち", "doing" to "作業中", "todo" to "未着手")
 
 /** 開いているプロジェクト。ページを行き来しても閉じないよう、部品の外に置く */
@@ -75,14 +77,22 @@ private fun ProjectsModule(scope: ModuleScope) {
         while (true) { Trinity.refreshBoards(); kotlinx.coroutines.delay(5 * 60_000L) }
     }
     val edit = scope.editMode
+    // CLAUDE の配色では、角の丸い半透明の白い板に載せ、返信待ちは Claude の色
+    val Wait = if (p.cards) p.accent else WaitOrange
+    val panel = if (p.cards) Modifier
+        .padding(top = 10.dp)
+        .shadow(8.dp, androidx.compose.foundation.shape.RoundedCornerShape(22.dp), clip = false, ambientColor = Color(0x44602A14), spotColor = Color(0x55602A14))
+        .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+        .background(Color(0xFFF6F3F1))   // 不透明に(半透明だと下の影が四角く透ける)
+        .padding(horizontal = 6.dp, vertical = 6.dp) else Modifier
     val rowH = (scope.cell + com.snsdpen.launcher.ui.GridGap) * 1.25f
     fun tap(m: Modifier, onClick: () -> Unit) = if (edit) m else m.combinedClickable(
         interactionSource = MutableInteractionSource(), indication = null,
         onClick = onClick, onLongClick = { scope.emit(ModuleEvent.EnterEdit) })
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().then(panel)) {
         Row(Modifier.fillMaxWidth().height(HeaderH).padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Marker(p.fg)
+            if (p.cards) Box(Modifier.size(8.dp).background(p.accent, androidx.compose.foundation.shape.CircleShape)) else Marker(p.fg)
             Spacer(Modifier.width(10.dp))
             Text("プロジェクト", color = p.fg, fontSize = 14.sp)
             Spacer(Modifier.weight(1f))
@@ -125,6 +135,7 @@ private fun Note(text: String, color: Color) =
 @Composable
 private fun Threads(b: Trinity.Board, scope: ModuleScope, rowH: androidx.compose.ui.unit.Dp, tap: (Modifier, () -> Unit) -> Modifier) {
     val p = LocalPalette.current
+    val Wait = if (p.cards) p.accent else WaitOrange
     val context = androidx.compose.ui.platform.LocalContext.current
     // Claude アプリがあればブラウザを通さずそこで開く(TASK の Trinity 画面のリンクと同じ)
     fun open(u: String) = com.snsdpen.launcher.ui.openOutside(context, android.net.Uri.parse(u))

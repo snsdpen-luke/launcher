@@ -45,6 +45,26 @@ data class Palette(
     val meterColors: Map<String, Color> = emptyMap(),
     /** 床のモザイク。全マスの後ろに単色ブロックを敷き、上→下で段を選ぶ(先頭が上。少し揺らぐ)。うっすらで良い。空なら敷かない */
     val floor: List<Color> = emptyList(),
+    /** 地のグラデーション(左上 → 右下)。空なら bg の単色 */
+    val gradient: List<Color> = emptyList(),
+    /** 部品を角の丸い浮いたカードで描く(CLAUDE ページ)。対応する部品だけが読む */
+    val cards: Boolean = false,
+)
+
+/**
+ * CLAUDE(旧 TASK): Claude の色(テラコッタ #D97757)を軸に、やわらかいグラデーションの地と浮いたカード。
+ * 2026-12-06 剛さんが参考に出した 2 枚(Claude Design の霞んだ暖色→青灰のグラデーション、UX/UI の浮いたカード)から
+ */
+val ClaudePalette = Palette(
+    bg = Color(0xFFE6DDD7),
+    fg = Color(0xFF1F1E1D),
+    fgDim = Color(0xFF6B6560),
+    line = Color(0x22000000),
+    accent = Color(0xFFD97757),
+    isLight = true,
+    gradient = listOf(Color(0xFFEBCBBC), Color(0xFFE4DCD6), Color(0xFFD2D6DE), Color(0xFFBFC9D9)),
+    cards = true,
+    blockEmpty = Color(0x14000000),
 )
 
 /** WORK: 暖かい白基調・黒文字。アイコンもモノクロ */
@@ -165,7 +185,7 @@ data class ThemeOption(val name: String, val palette: Palette)
 val ThemeOptions: Map<Page, List<ThemeOption>> = mapOf(
     Page.PRIVATE to listOf(ThemeOption("NATURE", NaturePalette), ThemeOption("LEMON", LemonPalette)),
     Page.WORK to listOf(ThemeOption("WHITE", WorkPalette)),
-    Page.TASK to listOf(ThemeOption("WHITE", WorkPalette)),   // Trinity の画面が白地なので WORK と同じ
+    Page.TASK to listOf(ThemeOption("SOFT", ClaudePalette), ThemeOption("WHITE", WorkPalette)),
     Page.DRIVE to listOf(ThemeOption("NAVY", DrivePalette)),
 )
 

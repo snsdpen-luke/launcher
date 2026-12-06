@@ -24,6 +24,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +48,12 @@ const val REF_CLAUDE = "claude"
 
 /** Claude の地の色(押せる所の目印。どの配色でも白文字が読める濃さ) */
 private val ClaudeOrange = Color(0xFFC96442)
+/** Duet の板のグラデーション(左上が明るいテラコッタ → 右下が深い色) */
+private val DuetBrush = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFE08A68), Color(0xFFD97757), Color(0xFFB9573A)))
+private val DuetPressed = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFC97A5C), Color(0xFFB9573A)))
+/** 見出しは明朝(Claude の見出しと同じ筋)。本文は Murecho のまま */
+private val TitleFont = androidx.compose.ui.text.font.FontFamily.Serif
+private fun solid(c: Color) = androidx.compose.ui.graphics.SolidColor(c)
 
 /**
  * CLAUDE ページ(旧 TASK)の上半分(2026-12-06 剛さん「Claude Duet を窓口に。とても押しやすく。返信待ちが見えるように。チャットのボタンは要らない」)。
@@ -83,12 +91,13 @@ private fun ClaudeArea(scope: ModuleScope) {
 
     val p = LocalPalette.current
     val codeH = (scope.cell + GridGap) * 2 - GridGap
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(GridGap)) {
+    // カードの配色では、カードの間を広めに空けて浮いて見せる
+    Column(Modifier.fillMaxSize().padding(top = if (p.cards) 6.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(if (p.cards) 12.dp else GridGap)) {
         // ---- Claude Duet(主役) ----
-        Pressable(scope, ::openDuet, Modifier.fillMaxWidth().weight(1f), ClaudeOrange, ClaudeOrange.copy(alpha = 0.75f)) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) {
+        Pressable(scope, ::openDuet, Modifier.fillMaxWidth().weight(1f), if (p.cards) DuetBrush else solid(ClaudeOrange), if (p.cards) DuetPressed else solid(ClaudeOrange.copy(alpha = 0.75f)), radius = if (p.cards) 26.dp else 0.dp, lift = if (p.cards) 14.dp else 0.dp) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Claude Duet", color = Color.White, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("Claude Duet", color = Color.White, fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
                     Text("開く ›", color = Color.White, fontSize = 17.sp)
                 }
                 activity?.let { Text(it, color = Color.White.copy(alpha = 0.85f), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)) }
@@ -99,16 +108,20 @@ private fun ClaudeArea(scope: ModuleScope) {
                     else -> {
                         Text("返信待ち ${items.size}", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 4.dp))
                         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), enabled = !scope.editMode), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            items.forEach { DuetRow(it, scope, rowMin = scope.cell * 2) { openItem(it) } }
+                            items.forEach { DuetRow(it, scope, rowMin = scope.cell * 2, round = p.cards) { openItem(it) } }
                         }
                     }
                 }
             }
         }
         // ---- Claude Code ----
-        Pressable(scope, ::openCode, Modifier.fillMaxWidth().height(codeH), p.fg.copy(alpha = 0.09f), p.fg.copy(alpha = 0.22f)) {
-            Row(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Claude Code", color = p.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Pressable(scope, ::openCode, Modifier.fillMaxWidth().height(codeH),
+            solid(if (p.cards) Color(0xFFF8F5F3) else p.fg.copy(alpha = 0.09f)),
+            solid(if (p.cards) Color(0xFFE9E3DF) else p.fg.copy(alpha = 0.22f)),
+            radius = if (p.cards) 20.dp else 0.dp, lift = if (p.cards) 6.dp else 0.dp) {
+            Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (p.cards) Box(Modifier.padding(end = 12.dp).width(10.dp).height(10.dp).background(p.accent, androidx.compose.foundation.shape.CircleShape))
+                Text("Claude Code", color = p.fg, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = if (p.cards) TitleFont else null, modifier = Modifier.weight(1f))
                 Text("新しい作業 ›", color = p.fgDim, fontSize = 15.sp)
             }
         }
@@ -117,8 +130,9 @@ private fun ClaudeArea(scope: ModuleScope) {
 
 /** Duet の通知 1 件。白い札にして、オレンジの板の上で押せる所だと分かるように */
 @Composable
-private fun DuetRow(item: DuetItem, scope: ModuleScope, rowMin: Dp, onClick: () -> Unit) {
-    Pressable(scope, onClick, Modifier.fillMaxWidth().heightIn(min = rowMin), Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.7f)) {
+private fun DuetRow(item: DuetItem, scope: ModuleScope, rowMin: Dp, round: Boolean, onClick: () -> Unit) {
+    Pressable(scope, onClick, Modifier.fillMaxWidth().heightIn(min = rowMin), solid(Color.White.copy(alpha = 0.95f)), solid(Color.White.copy(alpha = 0.7f)),
+        radius = if (round) 16.dp else 0.dp, lift = if (round) 4.dp else 0.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 if (item.title.isNotBlank()) Text(item.title, color = Color(0xFF2B2B2B), fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -133,12 +147,19 @@ private fun DuetRow(item: DuetItem, scope: ModuleScope, rowMin: Dp, onClick: () 
 /** 押している間だけ色が変わる板。編集中は押せない(長押しで編集へ) */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun Pressable(scope: ModuleScope, onClick: () -> Unit, modifier: Modifier, bg: Color, pressedBg: Color, content: @Composable () -> Unit) {
+private fun Pressable(
+    scope: ModuleScope, onClick: () -> Unit, modifier: Modifier,
+    bg: androidx.compose.ui.graphics.Brush, pressedBg: androidx.compose.ui.graphics.Brush,
+    radius: Dp = 0.dp, lift: Dp = 0.dp, content: @Composable () -> Unit,
+) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val tap = if (scope.editMode) Modifier else Modifier.combinedClickable(
         interactionSource = source, indication = null,
         onClick = onClick, onLongClick = { scope.emit(ModuleEvent.EnterEdit) },
     )
-    Box(modifier.background(if (pressed) pressedBg else bg).then(tap)) { content() }
+    // 角の丸い浮いたカード: 押している間は影を浅くして沈んで見せる
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(radius)
+    val shadow = if (lift > 0.dp) Modifier.shadow(if (pressed) lift / 3 else lift, shape, clip = false, ambientColor = Color(0x55602A14), spotColor = Color(0x66602A14)) else Modifier
+    Box(modifier.then(shadow).clip(shape).background(if (pressed) pressedBg else bg).then(tap)) { content() }
 }
