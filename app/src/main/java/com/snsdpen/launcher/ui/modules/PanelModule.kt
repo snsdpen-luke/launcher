@@ -14,6 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,15 +84,19 @@ private fun PanelModule(scope: ModuleScope) {
         val notified = n0 > 0 || com.snsdpen.launcher.ui.BLINK_DEBUG
         val blink = com.snsdpen.launcher.ui.blinkAlpha(notified)
         // 未読があるときはアイコンの後ろの 1 マスがオレンジで明滅する(アイコン自体は明滅しない)
-        Box(Modifier.size(scope.cell), contentAlignment = Alignment.Center) {
-            if (notified) Box(Modifier.fillMaxSize().tile(com.snsdpen.launcher.ui.NotifOrange.copy(alpha = blink)))
-            if (app != null) AppIcon(app = app, size = scope.cell) else Marker(p.fgDim)
+        // 2026-12-06 剛さん「アプリを 1.2 倍に」: アイコンはマスより 2 割大きく描く(配置のマスはそのまま)
+        val big = scope.cell * AppScale
+        Box(Modifier.size(scope.cell).wrapContentSize(unbounded = true), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(big), contentAlignment = Alignment.Center) {
+                if (notified) Box(Modifier.fillMaxSize().tile(com.snsdpen.launcher.ui.NotifOrange.copy(alpha = blink)))
+                if (app != null) AppIcon(app = app, size = big) else Marker(p.fgDim)
+            }
         }
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(10.dp))
         Text(
             name,
             color = if (app != null) p.fg else p.fgDim,
-            fontSize = 11.sp, lineHeight = 12.sp,
+            fontSize = 13.sp, lineHeight = 15.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
@@ -139,81 +148,87 @@ private fun brandColorOf(app: com.snsdpen.launcher.data.AppEntry?, fallback: Col
  */
 @Composable
 private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?, name: String) {
+    // 2026-12-06 剛さん「タイルで並べると気持ち悪い。全体のデザインに合わせて少し丸みを」→ モザイクをやめ、
+    // ブランド色のグラデーションの角丸カード 1 枚に。絵(ジャケット・通知アイコン)は右に角丸で置く
     val p = LocalPalette.current
     val brand = brandColorOf(app, p.accent)
     val ink = if (brand.luminance() > 0.5f) Color(0xFF111111) else Color(0xFFFFFFFF)
-    val dim = ink.copy(alpha = 0.75f)
+    val dim = ink.copy(alpha = 0.78f)
     val media by com.snsdpen.launcher.data.MediaNow.sessions.collectAsStateWithLifecycle()
     val notes by com.snsdpen.launcher.notif.NotifListener.latest.collectAsStateWithLifecycle()
     val pkg = app?.packageName
     val now = pkg?.let { media[it] }
     val note = pkg?.let { notes[it] }
     val art = now?.art ?: note?.icon
-    // 絵はマス単位の幅で右に。目地の線を重ねてタイルの一部に見せる
-    val cols = scope.span.w.coerceAtLeast(1)
-    val artCols = if (art == null) 0 else (cols * (if (now != null) 0.42f else 0.3f)).let { kotlin.math.round(it).toInt() }.coerceIn(1, cols - 4)
-    val gap = com.snsdpen.launcher.ui.GridGap
-    val artW = scope.cell * artCols + gap * (artCols - 1)
-    val rowsN = scope.span.h.coerceAtLeast(1)
-    val pulse = rememberTilePulse(cols * rowsN, now?.playing == true)
-    // アイコンと名前の下のマスだけ壁と同じグレー(名前の幅からマス数を出す)。行の残りと絵はそのまま
-    val nameStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val nameW = with(density) { measurer.measure(name, nameStyle, maxLines = 1).size.width.toDp() }
-    val stride = scope.cell + gap
-    val headerCols = (1 + kotlin.math.ceil(((nameW + 8.dp + 6.dp) / stride).toDouble()).toInt()).coerceIn(1, cols - artCols)
-    val headerTones = if (p.floor.isNotEmpty()) listOf(p.floor.first(), p.floor.last()) else listOf(p.line, p.bg)
-    Box(Modifier.fillMaxSize()) {
-        TileMosaic(brand = brand, cols = cols, rows = rowsN, pulse = pulse, headerCols = headerCols, headerTones = headerTones)
-        if (art != null) {
-            ArtMosaic(
-                art = art, artCols = artCols, rows = rowsN, colOffset = cols - artCols, totalCols = cols, pulse = pulse,
-                modifier = Modifier.align(Alignment.CenterEnd).width(artW).fillMaxHeight(),
-            )
-        }
-        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
-            // 見出しの段: アイコンは左端の 1 マスにぴったり、名前はその右に縦中央
-            Row(Modifier.fillMaxWidth().height(scope.cell), verticalAlignment = Alignment.CenterVertically) {
-                if (app != null) AppIcon(app = app, size = scope.cell) else Marker(dim)
-                Spacer(Modifier.width(8.dp))
-                Text(name, color = p.fg, style = nameStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Spacer(Modifier.height(gap))
-        androidx.compose.foundation.layout.Column(
-            Modifier.weight(1f).fillMaxWidth().padding(end = if (art != null) artW + gap else 0.dp).padding(horizontal = 8.dp, vertical = 4.dp),
-        ) {
-            // 文字の領域(余った高さ。入り切らない分は切る)
-            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds(), contentAlignment = Alignment.BottomStart) {
-                androidx.compose.foundation.layout.Column {
-                    when {
-                        now != null -> {
-                            Text(now.title, color = ink, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            if (now.artist.isNotBlank()) Text(now.artist, color = dim, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    // 再生中は明るさがゆっくり呼吸する(拍は取れないので一定の周期)
+    val breathT = androidx.compose.animation.core.rememberInfiniteTransition(label = "breath")
+    val breathV by breathT.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
+    val breath = if (now?.playing == true) breathV else 0f
+    val top = lerp(brand, Color.White, 0.16f + 0.08f * breath)
+    val bottom = lerp(brand, Color.Black, 0.28f)
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(CardRadius)
+    Box(
+        Modifier.fillMaxSize()
+            .androidx_shadow(shape)
+            .clip(shape)
+            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(top, brand, bottom)))
+            .padding(14.dp),
+    ) {
+        Row(Modifier.fillMaxSize()) {
+            androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight()) {
+                // 見出し: アイコン + 名前
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (app != null) AppIcon(app = app, size = scope.cell * 1.2f) else Marker(dim)
+                    Spacer(Modifier.width(10.dp))
+                    Text(name, color = ink, fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Box(Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(top = 6.dp), contentAlignment = Alignment.BottomStart) {
+                    androidx.compose.foundation.layout.Column {
+                        when {
+                            now != null -> {
+                                Text(now.title, color = ink, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                if (now.artist.isNotBlank()) Text(now.artist, color = dim, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            note != null -> {
+                                Text(note.title, color = ink, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(note.text, color = dim, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            app == null -> Text("見つかりません", color = dim, fontSize = 13.sp)
+                            else -> Text("タップで開く", color = dim, fontSize = 13.sp)
                         }
-                        note != null -> {
-                            Text(note.title, color = ink, fontSize = 15.sp, lineHeight = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(note.text, color = dim, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        app == null -> Text("MISSING", color = dim, fontSize = 12.sp)
-                        else -> Text("TAP TO OPEN", color = dim, fontSize = 11.sp, letterSpacing = 1.sp)
+                    }
+                }
+                if (now != null && pkg != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                        MediaButton("◀◀", ink, scope, pkg, "prev")
+                        Spacer(Modifier.width(22.dp))
+                        MediaButton(if (now.playing) "❚❚" else "▶", ink, scope, pkg, "toggle")
+                        Spacer(Modifier.width(22.dp))
+                        MediaButton("▶▶", ink, scope, pkg, "next")
                     }
                 }
             }
-            // 操作ボタンは下に固定(見切れない)
-            if (now != null && pkg != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                    MediaButton("◀◀", ink, scope, pkg, "prev")
-                    Spacer(Modifier.width(18.dp))
-                    MediaButton(if (now.playing) "❚❚" else "▶", ink, scope, pkg, "toggle")
-                    Spacer(Modifier.width(18.dp))
-                    MediaButton("▶▶", ink, scope, pkg, "next")
-                }
+            if (art != null) {
+                Spacer(Modifier.width(12.dp))
+                androidx.compose.foundation.Image(
+                    bitmap = art, contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)),
+                )
             }
-        }
         }
     }
 }
+
+/** ホームのアプリのアイコンの倍率(マスに対して) */
+val AppScale = 1.2f
+
+/** DRIVE のカードの角(SOFT のカードより少し控えめ) */
+private val CardRadius = 20.dp
+
+private fun Modifier.androidx_shadow(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    this.shadow(10.dp, shape, clip = false, ambientColor = Color(0x66000000), spotColor = Color(0x88000000))
 
 /** タイル内の再生ボタン。編集中は押せない(clickable ごと外す) */
 @Composable

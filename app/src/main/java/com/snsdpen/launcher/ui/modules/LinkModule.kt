@@ -1,5 +1,7 @@
 package com.snsdpen.launcher.ui.modules
 
+import androidx.compose.foundation.layout.wrapContentSize
+
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -57,13 +59,13 @@ private fun LinkModule(scope: ModuleScope) {
         if (icon != null) androidx.compose.foundation.Image(
             bitmap = icon, contentDescription = null,
             colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(androidx.compose.ui.graphics.ColorMatrix().apply { setToSaturation(0f) }),
-            modifier = Modifier.size(scope.cell),
-        ) else LinkIcon(size = scope.cell, tile = p.fg.copy(alpha = 0.08f), ink = p.fg)
-        Spacer(Modifier.width(6.dp))
+            modifier = Modifier.size(scope.cell).wrapContentSize(unbounded = true).size(scope.cell * AppScale),
+        ) else LinkIcon(size = scope.cell * AppScale, modifier = Modifier.size(scope.cell).wrapContentSize(unbounded = true), tile = p.fg.copy(alpha = 0.08f), ink = p.fg)
+        Spacer(Modifier.width(10.dp))
         Text(
             def.name.ifBlank { domainOf(def.url) },
             color = p.fg,
-            fontSize = 11.sp, lineHeight = 12.sp,
+            fontSize = 13.sp, lineHeight = 15.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),

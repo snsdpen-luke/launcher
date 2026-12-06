@@ -69,7 +69,7 @@ private fun TimerModule(scope: ModuleScope) {
         st.finishedAt > 0L -> {
             val a = blinkAlpha(true)
             Row(Modifier.fillMaxSize().then(rememberTap(edit) { ClassTimer.acknowledge(context) }), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(cell).height(cell).background(NotifOrange.copy(alpha = a)))
+                Box(Modifier.width(cell).height(cell).tile(NotifOrange.copy(alpha = a)))
                 Spacer(Modifier.width(8.dp))
                 Text("おわり · タップで消す", color = p.fg, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
@@ -117,11 +117,11 @@ private fun RunningTimer(endAt: Long, minutes: Int, cols: Int, cell: Dp, empty: 
             modifier = Modifier.width(cell * 3 + GridGap * 2).padding(start = 6.dp),
         )
         for (i in 0 until bar) {
-            Box(Modifier.width(cell).fillMaxHeight().background(if (i < lit) (if (soon) NotifOrange else p.accent.copy(alpha = 0.75f)) else empty))
+            Box(Modifier.width(cell).fillMaxHeight().tile(if (i < lit) (if (soon) NotifOrange else p.accent.copy(alpha = 0.75f)) else empty))
             Spacer(Modifier.width(GridGap))
         }
         Box(
-            Modifier.width(cell * 2 + GridGap).fillMaxHeight().background(p.fg.copy(alpha = 0.10f)).then(rememberTap(edit, onStop)),
+            Modifier.width(cell * 2 + GridGap).fillMaxHeight().tile(p.fg.copy(alpha = 0.10f)).then(rememberTap(edit, onStop)),
             contentAlignment = Alignment.Center,
         ) { Text("STOP", color = p.fgDim, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
     }

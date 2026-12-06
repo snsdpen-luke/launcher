@@ -351,7 +351,7 @@ val NotifOrange = Color(0xFFFF7A00)
 // 床のモザイク・計測・スライダー・見出しのチップ・カレンダーの帯など、1 マスのブロックはすべてここを通して描く
 
 /** タイルの角の丸み(1 マス ≈ 28dp に対して約 2 割) */
-val TileRadius = 6.dp
+val TileRadius = 4.dp
 val TileShape = androidx.compose.foundation.shape.RoundedCornerShape(TileRadius)
 
 /** 1 枚のタイルの縦のグラデーション: 上をわずかに明るく、下をわずかに暗く(透明度は元の色のまま) */
