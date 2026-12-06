@@ -63,7 +63,7 @@ val ProjectsSpec = ModuleSpec(
     content = { ProjectsModule(it) },
 )
 
-private val HeaderH = 26.dp
+private val HeaderH = 34.dp
 private val WaitOrange = com.snsdpen.launcher.ui.NotifOrange
 private val Lanes = listOf("wait" to "返信待ち", "doing" to "作業中", "todo" to "未着手")
 
@@ -100,9 +100,21 @@ private fun ProjectsModule(scope: ModuleScope) {
             Text("プロジェクト", color = p.fg, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             if (data.at != 0L && data.error != null) Text("Mac に届きません", color = p.fgDim, fontSize = 13.sp, modifier = Modifier.padding(end = 6.dp))
+            // 2026-12-06 剛さん「新しいセッションを作る所を、プロジェクトの枠の中に」→ claude.ai/code を Claude アプリで開く
+            if (!edit) {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                Row(
+                    tap(Modifier.padding(end = 4.dp).background(p.accent, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))) {
+                        com.snsdpen.launcher.ui.openOutside(ctx, android.net.Uri.parse("https://claude.ai/code"))
+                    }.padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("＋ 新しいセッション", color = Color.White, fontSize = 13.sp, lineHeight = 16.sp)
+                }
+            }
             if (!edit && Trinity.enabled) Text(
                 "秘書", color = p.fg, fontSize = 13.sp,
-                modifier = tap(Modifier, { scope.emit(ModuleEvent.OpenTrinity) }).padding(horizontal = 16.dp, vertical = 4.dp),
+                modifier = tap(Modifier, { scope.emit(ModuleEvent.OpenTrinity) }).padding(horizontal = 12.dp, vertical = 4.dp),
             )
         }
         if (!Trinity.enabled) { Note("Trinity が未設定です", p.fgDim); return@Column }
