@@ -170,7 +170,7 @@ private fun CalendarModule(scope: ModuleScope) {
                         else -> p.fg.copy(alpha = 0.32f)
                     }
                     Box(
-                        Modifier.size(scope.cell).tile(fill).then(
+                        Modifier.size(scope.cell).background(fill).then(
                             if (edit) Modifier else Modifier.clickable(
                                 interactionSource = remember { MutableInteractionSource() }, indication = null,
                             ) { scope.emit(ModuleEvent.OpenCalendar) }

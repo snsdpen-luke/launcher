@@ -103,7 +103,7 @@ private fun MosaicFloor(spec: GridSpec, cell: androidx.compose.ui.unit.Dp, gap: 
                 val i = r * cols + col
                 if (from[i] == to[i] || k >= 1f) tones[to[i]] else androidx.compose.ui.graphics.lerp(tones[from[i]], tones[to[i]], k)
             } else tones[toneAt(col, r.coerceAtMost(rows - 1), 7)]
-            drawTile(color, topLeft = androidx.compose.ui.geometry.Offset(x0, y0), size = androidx.compose.ui.geometry.Size(w, h))
+            drawRect(color, topLeft = androidx.compose.ui.geometry.Offset(x0, y0), size = androidx.compose.ui.geometry.Size(w, h))
         }
         // 余白へはみ出す周。色は一番近い内側のマスの段(揺れ付き)、濃さは外へ行くほど薄く。画面の外は窓が切る
         val ring = FadeAlpha.size
@@ -115,7 +115,7 @@ private fun MosaicFloor(spec: GridSpec, cell: androidx.compose.ui.unit.Dp, gap: 
             val dy = if (r < 0) -r else if (r >= rows) r - rows + 1 else 0
             val d = maxOf(dx, dy)
             val tone = tones[toneAt(col.coerceIn(0, cols - 1), r.coerceIn(0, rows - 1), 7 + col * 31 + r)]
-            drawTile(tone.copy(alpha = tone.alpha * FadeAlpha[d - 1]), topLeft = androidx.compose.ui.geometry.Offset(col * (c + g), r * (c + g)), size = androidx.compose.ui.geometry.Size(c, c))
+            drawRect(tone.copy(alpha = tone.alpha * FadeAlpha[d - 1]), topLeft = androidx.compose.ui.geometry.Offset(col * (c + g), r * (c + g)), size = androidx.compose.ui.geometry.Size(c, c))
         }
     }
 }
@@ -207,7 +207,7 @@ private fun WanderingBlocks(
     walkers.forEach { w ->
         w.trail.forEachIndexed { age, c ->
             val a = 0.10f * (1f - age.toFloat() / TrailLength)
-            Box(Modifier.offset(x(c), y(c)).size(cell, cell).tile(trail.copy(alpha = a)))
+            Box(Modifier.offset(x(c), y(c)).size(cell, cell).background(trail.copy(alpha = a)))
         }
         val color = colors[w.colorIndex % colors.size]
         val t = partyT
@@ -328,7 +328,8 @@ fun ModuleGrid(
         Box(Modifier.width(gridW).fillMaxHeight().align(Alignment.TopCenter)) {
 
         // ---- 床のモザイク(配色が持っていれば)。全マスの後ろに単色ブロックを敷く ----
-        if (pal.floor.isNotEmpty()) MosaicFloor(spec = spec, cell = cellW, gap = gap, tones = pal.floor, fade = floorFade)
+        // 2026-12-06 剛さん「背景のタイルは鱗みたいで気持ち悪い。タイルなしで全面グラデーションに」→ 床のモザイクは描かない(地は Palette.backdrop)
+        if (false && pal.floor.isNotEmpty()) MosaicFloor(spec = spec, cell = cellW, gap = gap, tones = pal.floor, fade = floorFade)
 
         // ---- 空きマスを歩く差し色(配色が持っていれば。通常モードのみ) ----
         // 状態は WanderingBlocks の中に閉じる。ここで読むと 0.7 秒ごとに全モジュールが再構成される

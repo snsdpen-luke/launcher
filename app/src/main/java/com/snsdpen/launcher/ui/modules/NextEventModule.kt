@@ -141,7 +141,7 @@ private fun NextEventModule(scope: ModuleScope) {
                 Box(
                     Modifier
                         .size(scope.cell)
-                        .tile(if (!on) empty else if (soon) NotifOrange else p.accent.copy(alpha = 0.55f + 0.45f * (i + 1) / blocks)),
+                        .background(if (!on) empty else if (soon) NotifOrange else p.accent.copy(alpha = 0.55f + 0.45f * (i + 1) / blocks)),
                 )
                 if (i < blocks - 1) Spacer(Modifier.width(GridGap))
             }
