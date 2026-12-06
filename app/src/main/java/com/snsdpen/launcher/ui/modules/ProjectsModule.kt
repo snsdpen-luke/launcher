@@ -2,6 +2,7 @@ package com.snsdpen.launcher.ui.modules
 
 import com.snsdpen.launcher.ui.matte
 import com.snsdpen.launcher.ui.cardFace
+import com.snsdpen.launcher.ui.cardChip
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -100,22 +101,19 @@ private fun ProjectsModule(scope: ModuleScope) {
             Text("プロジェクト", color = p.fg, fontSize = 12.sp)
             Spacer(Modifier.weight(1f))
             if (data.at != 0L && data.error != null) Text("Mac に届きません", color = p.fgDim, fontSize = 13.sp, modifier = Modifier.padding(end = 6.dp))
-            // 2026-12-06 剛さん「新しいセッションを作る所を、プロジェクトの枠の中に」→ claude.ai/code を Claude アプリで開く
+            // 2026-12-06 剛さん「新しいセッションを作る所を、プロジェクトの枠の中に」「新規プロジェクトのボタンも」「秘書のリンクは消してよい」
+            // → 新規セッション = claude.ai/code、新規プロジェクト = プロジェクトの一覧(claude.ai/code/projects。作るボタンはその画面にある)。どちらも Claude アプリで開く
             if (!edit) {
                 val ctx = androidx.compose.ui.platform.LocalContext.current
-                Row(
-                    tap(Modifier.padding(end = 4.dp).background(p.accent, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))) {
-                        com.snsdpen.launcher.ui.openOutside(ctx, android.net.Uri.parse("https://claude.ai/code"))
-                    }.padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text("＋ 新しいセッション", color = Color.White, fontSize = 13.sp, lineHeight = 16.sp)
-                }
+                @Composable fun chip(label: String, bg: Color, ink: Color, url: String) = Text(
+                    label, color = ink, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1,
+                    modifier = tap(Modifier.padding(end = 6.dp).background(bg, androidx.compose.foundation.shape.RoundedCornerShape(8.dp))) {
+                        com.snsdpen.launcher.ui.openOutside(ctx, android.net.Uri.parse(url))
+                    }.padding(horizontal = 9.dp, vertical = 4.dp),
+                )
+                chip("＋ 新規セッション", p.accent, Color.White, "https://claude.ai/code")
+                chip("＋ 新規プロジェクト", if (p.cards) p.cardChip else p.fg.copy(alpha = 0.12f), p.fg, "https://claude.ai/code/projects")
             }
-            if (!edit && Trinity.enabled) Text(
-                "秘書", color = p.fg, fontSize = 13.sp,
-                modifier = tap(Modifier, { scope.emit(ModuleEvent.OpenTrinity) }).padding(horizontal = 12.dp, vertical = 4.dp),
-            )
         }
         if (!Trinity.enabled) { Note("Trinity が未設定です", p.fgDim); return@Column }
         if (data.at == 0L) { Note(if (data.error != null) "Mac に届きません（Tailscale がオンか確かめてください）" else "読み込み中…", p.fgDim); return@Column }
