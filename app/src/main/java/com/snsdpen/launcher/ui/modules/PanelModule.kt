@@ -173,29 +173,27 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(CardRadius)
     // 幅の狭い板(WORK の Chat など)は 1 枚のまま、アイコンは名前の横
     val wide = scope.span.w >= 8
-    Row(Modifier.fillMaxSize(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-        if (wide) Box(
-            Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
-                .matte(com.snsdpen.launcher.ui.deepTone(face, 0.30f), CardRadius, 8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (app != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                AppIcon(app = app, size = maxHeight * 0.62f)
-            } else Marker(dim)
+    // 2026-12-06 剛さん「アイコンの周りの濃い板を消して、サムネイルをアイコンの後ろまで延ばす」
+    // → 板は 1 枚。絵があればカード全体に敷き、大きなアイコンはその上の左に直接置く(囲みなし)
+    Box(Modifier.fillMaxSize().matte(face, CardRadius, 8.dp).clip(shape)) {
+        if (art != null) {
+            androidx.compose.foundation.Image(
+                bitmap = art, contentDescription = null,
+                contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            // 文字を読めるように全体を少し、下側をさらに暗く(光沢ではなく幕)
+            Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.88f)))))
         }
-        Box(Modifier.weight(1f).fillMaxHeight().matte(face, CardRadius, 8.dp).clip(shape)) {
-            if (art != null) {
-                androidx.compose.foundation.Image(
-                    bitmap = art, contentDescription = null,
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                // 文字を読めるように下側だけ暗く(光沢ではなく影)
-                Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.55f), Color.Black.copy(alpha = 0.88f)))))
+        val textInk = if (art != null) Color.White else ink
+        val textDim = textInk.copy(alpha = 0.94f)
+        Row(Modifier.fillMaxSize()) {
+            if (wide) Box(Modifier.fillMaxHeight().aspectRatio(0.9f, matchHeightConstraintsFirst = true), contentAlignment = Alignment.Center) {
+                if (app != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    AppIcon(app = app, size = maxHeight * 0.62f)
+                } else Marker(dim)
             }
-            val textInk = if (art != null) Color.White else ink
-            val textDim = textInk.copy(alpha = 0.94f)
-            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 16.dp else 10.dp, vertical = if (wide) 12.dp else 8.dp)) {
+            androidx.compose.foundation.layout.Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (wide) 2.dp else 10.dp, end = if (wide) 16.dp else 10.dp, top = if (wide) 12.dp else 8.dp, bottom = if (wide) 12.dp else 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!wide && app != null) { AppIcon(app = app, size = scope.cell); Spacer(Modifier.width(8.dp)) }
                     Text(name, color = textInk, fontSize = if (wide) 20.sp else 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
