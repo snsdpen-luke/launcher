@@ -19,6 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
 /** 通知 1 件の中身(タイルに出す用) */
 data class NotifInfo(val title: String, val text: String, val icon: androidx.compose.ui.graphics.ImageBitmap?, val ongoing: Boolean)
 
+/** Claude Duet の通知 1 件(CLAUDE ページに並べる)。押すと [open] でその会話へ */
+data class DuetItem(val key: String, val title: String, val text: String, val time: Long, val open: android.app.PendingIntent?)
+
 class NotifListener : NotificationListenerService() {
     override fun onListenerConnected() { publish() }
     override fun onNotificationPosted(sbn: StatusBarNotification?) { publish() }
@@ -49,6 +52,19 @@ class NotifListener : NotificationListenerService() {
             infos[n.packageName] = NotifInfo(title, text, icon, n.isOngoing)
         }
         _latest.value = infos
+        // Claude Duet の通知は全部(新しい順)。常駐の「作業中」は本文だけ別に
+        val duet = active.filter { it.packageName == DUET_PKG && !it.isOngoing && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
+            .sortedByDescending { it.postTime }
+            .mapNotNull { n ->
+                val ex = n.notification.extras
+                val title = ex?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+                val text = (ex?.getCharSequence(Notification.EXTRA_BIG_TEXT) ?: ex?.getCharSequence(Notification.EXTRA_TEXT))?.toString().orEmpty()
+                if (title.isBlank() && text.isBlank()) null else DuetItem(n.key, title, text, n.postTime, n.notification.contentIntent)
+            }
+        _duet.value = duet
+        _duetActivity.value = active.firstOrNull { it.packageName == DUET_PKG && it.isOngoing }?.notification?.extras?.let { ex ->
+            listOfNotNull(ex.getCharSequence(Notification.EXTRA_TITLE), ex.getCharSequence(Notification.EXTRA_TEXT)).joinToString(" · ")
+        }?.ifBlank { null }
         android.util.Log.d("NotifListener", "active=${active.size} counted=${counts.values.sum()} $counts")
     }
 
@@ -59,6 +75,13 @@ class NotifListener : NotificationListenerService() {
         /** package → 最新の通知の本文 */
         val latest: StateFlow<Map<String, NotifInfo>> = _latest
         private val _counts = MutableStateFlow<Map<String, Int>>(emptyMap())
+        const val DUET_PKG = "com.anthropic.aibo"
+        private val _duet = MutableStateFlow<List<DuetItem>>(emptyList())
+        /** Claude Duet の通知(返信待ちなど)。新しい順 */
+        val duet: StateFlow<List<DuetItem>> = _duet
+        private val _duetActivity = MutableStateFlow<String?>(null)
+        /** Claude Duet の常駐通知(作業中の表示)。無ければ null */
+        val duetActivity: StateFlow<String?> = _duetActivity
         /** package → 件数 */
         val counts: StateFlow<Map<String, Int>> = _counts
 
