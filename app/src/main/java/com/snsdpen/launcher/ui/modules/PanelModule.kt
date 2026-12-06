@@ -169,20 +169,25 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
     val breathV by breathT.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
     val breath = if (now?.playing == true) breathV else 0f
     val face = lerp(lerp(brand, Color(0xFF8A8580), 0.14f), Color.White, 0.06f * breath)
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(CardRadius)
-    // 幅の狭い板(WORK の Chat など)は 1 枚のまま、アイコンは名前の横
+    // 2026-12-06 剛さん「分離し過ぎて統一感がない。滑らかにつながりつつ、アイコンとサムネは分かれていて」
+    // → ブランド色の板 1 枚の中に、内側の窓を 2 つ: 左は 1 段濃い窓に大きなアイコン、右はサムネイルの窓(絵が無ければ板と同じ色で溶ける)
+    val inset = 7.dp
+    val innerShape = androidx.compose.foundation.shape.RoundedCornerShape(CardRadius - inset / 2)
     val wide = scope.span.w >= 8
-    Row(Modifier.fillMaxSize(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+    Row(
+        Modifier.fillMaxSize().matte(face, CardRadius, 8.dp).padding(inset),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(inset),
+    ) {
         if (wide) Box(
             Modifier.fillMaxHeight().aspectRatio(1f, matchHeightConstraintsFirst = true)
-                .matte(com.snsdpen.launcher.ui.deepTone(face, 0.30f), CardRadius, 8.dp),
+                .background(com.snsdpen.launcher.ui.deepTone(face, 0.24f), innerShape),
             contentAlignment = Alignment.Center,
         ) {
             if (app != null) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 AppIcon(app = app, size = maxHeight * 0.62f)
             } else Marker(dim)
         }
-        Box(Modifier.weight(1f).fillMaxHeight().matte(face, CardRadius, 8.dp).clip(shape)) {
+        Box(Modifier.weight(1f).fillMaxHeight().clip(innerShape)) {
             if (art != null) {
                 androidx.compose.foundation.Image(
                     bitmap = art, contentDescription = null,
@@ -194,7 +199,7 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
             }
             val textInk = if (art != null) Color.White else ink
             val textDim = textInk.copy(alpha = 0.8f)
-            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 16.dp else 10.dp, vertical = if (wide) 12.dp else 8.dp)) {
+            androidx.compose.foundation.layout.Column(Modifier.fillMaxSize().padding(horizontal = if (wide) 12.dp else 6.dp, vertical = if (wide) 8.dp else 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (!wide && app != null) { AppIcon(app = app, size = scope.cell); Spacer(Modifier.width(8.dp)) }
                     Text(name, color = textInk, fontSize = if (wide) 20.sp else 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
