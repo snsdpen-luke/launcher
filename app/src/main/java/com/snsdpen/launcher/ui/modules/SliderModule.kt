@@ -99,7 +99,8 @@ private fun SliderModule(scope: ModuleScope) {
     else Modifier
     // 2026-12-06 剛さん: マットな質感 + 濃淡でメリハリ。地より 1 段暗い溝に、値まで色の帯(左が濃く右が本来の色。同じ色の中の濃淡だけ)
     val glyph = if (isBrightness) "BRIGHTNESS" else "VOLUME"   // 2026-12-06 剛さん「アイコンじゃなくて英語表記で」
-    val base = lerp(p.backdrop.first(), Color.Black, 0.35f)
+    // 溝はバーと同系色の暗い色(真っ黒だと目立つ。2026-12-06 剛さん)
+    val base = lerp(lerp(shade, p.backdrop.first(), 0.55f), Color.Black, 0.45f)
     val lip = 0.dp
     val radius = 10.dp
     Box(Modifier.fillMaxSize().then(gesture)) {
