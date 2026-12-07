@@ -179,6 +179,10 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
     val pkg = app?.packageName
     val now = pkg?.let { media[it] }
     val note = pkg?.let { notes[it] }
+    // 通知へのアクセスが切れていると本文が出ないので、そのことをタイルに出す
+    val connected by com.snsdpen.launcher.notif.NotifListener.connected.collectAsStateWithLifecycle()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val listening = connected || com.snsdpen.launcher.notif.NotifListener.isEnabled(ctx)
     val art = now?.art ?: note?.icon
     val breathT = androidx.compose.animation.core.rememberInfiniteTransition(label = "breath")
     val breathV by breathT.animateFloat(0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse), label = "b")
@@ -222,10 +226,17 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
                                 if (now.artist.isNotBlank()) Text(now.artist, color = textDim, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             note != null -> {
-                                Text(note.title, color = textInk, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(note.text, color = textDim, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                // 幅の狭いタイル(WORK の Chat など)は高さも少ないので、見出しを 1 行にして本文を必ず見せる
+                                // (2026-12-07 剛さん「Chat のタイルにメッセージの本文が出なくなった」)
+                                if (note.title.isNotBlank()) Text(note.title, color = textInk, fontSize = if (wide) 17.sp else 14.sp, lineHeight = if (wide) 21.sp else 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = if (wide) 2 else 1, overflow = TextOverflow.Ellipsis)
+                                if (note.text.isNotBlank()) Text(note.text, color = textDim, fontSize = 13.sp, lineHeight = 16.sp, maxLines = if (wide) 2 else 3, overflow = TextOverflow.Ellipsis)
                             }
                             app == null -> Text("見つかりません", color = textDim, fontSize = 13.sp)
+                            !listening -> Text(
+                                "通知を読めません。ここを押して通知へのアクセスを許可してください",
+                                color = textInk, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
+                                modifier = if (!scope.editMode) Modifier.clickable { scope.emit(ModuleEvent.OpenNotifAccess) } else Modifier,
+                            )
                             else -> Text("タップで開く", color = textDim, fontSize = 13.sp)
                         }
                     }
