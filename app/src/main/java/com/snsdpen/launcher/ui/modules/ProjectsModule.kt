@@ -123,13 +123,39 @@ private fun ProjectsModule(scope: ModuleScope) {
         // → 閉じている間は、行の高さを「使える高さ ÷ 件数」まで詰める(下限 20dp、上限は 0.85 マス分)。開けば今まで通り送れる
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
         val fitH = (maxHeight / data.boards.size).coerceIn(20.dp, maxOf(20.dp, (scope.cell + com.snsdpen.launcher.ui.GridGap) * 0.85f))   // cap < 20dp is possible on small cells: never pass an empty range
+        // 2026-12-07 剛さん「開いた時のメイン画面を有効活用したい。メイン専用で」
+        // → 右側の大きな枠(SIDE)では、全プロジェクトの「返信待ち」を上にまとめて出す(開かなくても、何に返事が要るか一目で分かる)。その下が一覧
+        val big = scope.face == Face.SIDE
+        val ctx = androidx.compose.ui.platform.LocalContext.current
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState(), enabled = !edit)) {
+            if (big) {
+                val waits = data.boards.flatMap { b -> b.threads.filter { it.lane == "wait" }.map { b to it } }.sortedBy { it.second.last }
+                Text(if (waits.isEmpty()) "返信待ちはありません" else "返信待ち ${waits.size}", color = if (waits.isEmpty()) p.fgDim else Wait, fontSize = 14.sp,
+                    modifier = Modifier.padding(start = 8.dp, top = 6.dp, bottom = 4.dp))
+                waits.forEach { (b, t) ->
+                    Row(
+                        tap(Modifier.fillMaxWidth().heightIn(min = rowH).height(androidx.compose.foundation.layout.IntrinsicSize.Min).padding(start = 8.dp, end = 8.dp)) {
+                            com.snsdpen.launcher.ui.openOutside(ctx, android.net.Uri.parse("${b.url}?thread=${android.net.Uri.encode(t.id)}"))
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(Modifier.width(4.dp).fillMaxHeight().padding(vertical = 4.dp).background(Wait))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+                            Text(t.title.ifBlank { "（題なし）" }, color = p.fg, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(b.name + if (t.ask.isNotBlank()) "  ·  " + t.ask else "", color = p.fgDim, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text("›", color = p.fgDim, fontSize = 15.sp, modifier = Modifier.padding(start = 10.dp))
+                    }
+                }
+                Text("すべてのプロジェクト", color = p.fgDim, fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp, top = 14.dp, bottom = 2.dp))
+            }
             data.boards.forEach { b ->
                 val open = b.id in Opened.ids
                 val w = b.threads.count { it.lane == "wait" }
                 val d = b.threads.count { it.lane == "doing" }
                 Row(
-                    tap(Modifier.fillMaxWidth().height(fitH).padding(start = 8.dp, end = 8.dp)) {
+                    tap(Modifier.fillMaxWidth().height(if (big) scope.cell + com.snsdpen.launcher.ui.GridGap else fitH).padding(start = 8.dp, end = 8.dp)) {
                         Opened.ids = if (open) Opened.ids - b.id else Opened.ids + b.id
                     },
                     verticalAlignment = Alignment.CenterVertically,
