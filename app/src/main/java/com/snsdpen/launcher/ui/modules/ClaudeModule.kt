@@ -102,7 +102,7 @@ private fun ClaudeArea(scope: ModuleScope) {
             // → 地は生成り(暗い配色は濃いグレー)、文字は黒、オレンジは差し色: 右側に点と線の模様、「開く」の板、返信待ちの数
             val ink = if (p.cards) p.fg else Color.White
             val dim = if (p.cards) p.fgDim else Color.White.copy(alpha = 0.85f)
-            if (p.cards) DuetPattern(Color(0xFFD97757), Modifier.fillMaxSize())
+            // 点と線の模様は 2026-12-07 に板からページの背景へ移した(HomeScreen の drawNetwork)
             Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     // 2026-12-06 剛さん「のっぺりし過ぎ。それぞれのアイコンでアクセントを、やり過ぎずに」→ Duet 本物のアイコンを題の左に
@@ -138,26 +138,6 @@ private fun ClaudeArea(scope: ModuleScope) {
             }
         }
         // Claude Code の帯は 2026-12-06 にやめた(剛さん「なくてもいい」)。新しいセッションはプロジェクト一覧の見出しから
-    }
-}
-
-/**
- * Duet の板の模様: 点と線(つながり)。板の右側に置き、端で切れる。色は差し色 1 色、塗りは平ら(光沢なし)
- */
-@Composable
-private fun DuetPattern(color: Color, modifier: Modifier) {
-    androidx.compose.foundation.Canvas(modifier) {
-        val w = size.width; val h = size.height
-        // 右 45% の中の点(x は幅、y は高さに対する割合)
-        val pts = listOf(0.64f to 0.84f, 0.75f to 0.58f, 0.87f to 0.88f, 0.95f to 0.50f, 1.03f to 0.74f, 0.82f to 1.08f, 0.71f to 1.06f)
-            .map { (x, y) -> androidx.compose.ui.geometry.Offset(x * w, y * h) }
-        val edges = listOf(0 to 1, 1 to 2, 1 to 3, 2 to 4, 3 to 4, 2 to 5, 0 to 6, 0 to 2)
-        // small cards get a smaller pattern so it never swamps the title
-        val k = (h / 200.dp.toPx()).coerceIn(0.55f, 1f)
-        val stroke = 5.dp.toPx() * k
-        edges.forEach { (a, b) -> drawLine(color, pts[a], pts[b], strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round) }
-        val radii = listOf(13, 17, 15, 12, 16, 14, 11)
-        pts.forEachIndexed { i, o -> drawCircle(color, radius = radii[i].dp.toPx() * k, center = o) }
     }
 }
 
