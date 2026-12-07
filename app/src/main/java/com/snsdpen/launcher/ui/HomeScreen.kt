@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.graphics.graphicsLayer
@@ -90,7 +91,10 @@ fun HomeScreen(
     modifier: Modifier = Modifier,
 ) {
     val p = LocalPalette.current
-    Column(modifier.fillMaxSize().then(if (p.backdrop.size >= 2) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(p.backdrop)) else Modifier.background(p.bg))) {
+    // 2026-12-07 剛さん「丸と線の模様は Duet の板ではなく、背景のデザインの一部としてさりげなく」
+    // → CLAUDE ページ(カードの配色)の地に、地の色へ差し色を少しだけ混ぜた色で点と線を描く。カードの後ろに回り、余白からのぞく
+    val pattern = if (p.cards) Modifier.drawBehind { drawNetwork(androidx.compose.ui.graphics.lerp(p.bg, p.accent, if (p.isLight) 0.20f else 0.30f)) } else Modifier
+    Column(modifier.fillMaxSize().then(if (p.backdrop.size >= 2) Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(p.backdrop)) else Modifier.background(p.bg)).then(pattern)) {
         // TASK も v0.40 から他のページと同じグリッド(Trinity の画面は LauncherApp が上に重ねて出す)
         if (side != null) {
             // 左(カバーと同じ 16 列)と右(側パネル)を 1 枚のマス目として、間の溝なしで敷き詰める(2026-11-01 剛さん「タイルをびっしり」)。
@@ -153,6 +157,35 @@ fun HomeScreen(
             onOpenQuick = onOpenQuick,
         )
     }
+}
+
+/**
+ * 背景の模様: 点と線(つながり)。画面の右上・左下・右下の 3 か所に、端で切れる形で置く。
+ * 色は不透明な 1 色(半透明だと線と点の重なりが濃くなる)。塗りは平ら
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawNetwork(color: Color) {
+    val w = size.width; val h = size.height
+    val stroke = 4.dp.toPx()
+    fun cluster(pts: List<Pair<Float, Float>>, edges: List<Pair<Int, Int>>, radii: List<Int>) {
+        val o = pts.map { (x, y) -> androidx.compose.ui.geometry.Offset(x * w, y * h) }
+        edges.forEach { (a, b) -> drawLine(color, o[a], o[b], strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round) }
+        o.forEachIndexed { i, c -> drawCircle(color, radius = radii[i].dp.toPx(), center = c) }
+    }
+    // 右上(時計の右)
+    cluster(
+        listOf(0.66f to 0.035f, 0.84f to 0.085f, 1.02f to 0.02f, 0.95f to 0.135f, 0.76f to 0.125f),
+        listOf(0 to 1, 1 to 2, 1 to 3, 1 to 4, 0 to 4), listOf(9, 13, 10, 11, 8),
+    )
+    // 左下
+    cluster(
+        listOf(-0.02f to 0.76f, 0.13f to 0.815f, 0.05f to 0.93f, 0.30f to 0.90f, 0.24f to 0.765f, 0.40f to 1.0f),
+        listOf(0 to 1, 1 to 2, 1 to 3, 1 to 4, 3 to 5, 2 to 3), listOf(10, 14, 9, 12, 8, 10),
+    )
+    // 右下
+    cluster(
+        listOf(0.74f to 0.80f, 0.90f to 0.865f, 1.03f to 0.77f, 0.83f to 0.96f, 1.02f to 0.95f),
+        listOf(0 to 1, 1 to 2, 1 to 3, 1 to 4), listOf(8, 12, 10, 9, 11),
+    )
 }
 
 @Composable
