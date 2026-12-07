@@ -129,10 +129,11 @@ fun LauncherApp(surface: Surface) {
     // 左はカバーの配置をそのまま出す(2026-11-01 剛さん「開いたら左にカバーと同じ物」)。描き方は MAIN、読み書きは COVER
     val split = face0 == Face.MAIN
     val face = face0
-    val dataFace = if (split) Face.COVER else face
+    // v0.71: CLAUDE page on the opened screen has its own left layout (MAIN); other pages still mirror the cover
+    val dataFace = if (split && page != com.snsdpen.launcher.model.Page.TASK) Face.COVER else face
     val spec = gridFor(face)
     // 選択中のモジュールがどちらのグリッドの物か(追加・削除の宛先)
-    var selectedFace by remember { mutableStateOf(dataFace) }
+    var selectedFace by remember(dataFace) { mutableStateOf(dataFace) }
     // サイドパネルの画面上の矩形(px)。無ければ画面の右半分
     var sideBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
     val activeFace = if (split) selectedFace else face
@@ -348,9 +349,10 @@ fun LauncherApp(surface: Surface) {
                 },
                 label = "page",
             ) { p ->
+                val pFace = if (split && p != com.snsdpen.launcher.model.Page.TASK) Face.COVER else face   // per drawn page (during the slide both pages are alive)
                 PageTheme(p, themes[p]) {
                 HomeScreen(
-                    placed = state.resolved(dataFace, p, surface),
+                    placed = state.resolved(pFace, p, surface),
                     spec = spec,
                     face = face,
                     page = p,
@@ -359,7 +361,7 @@ fun LauncherApp(surface: Surface) {
                     apps = apps,
                     editMode = editMode,
                     selectedRef = selectedRef,
-                    onSelect = { selectedRef = it; selectedFace = dataFace },
+                    onSelect = { selectedRef = it; selectedFace = pFace },
                     onEnterEdit = { editMode = true; selectedRef = null },
                     onExitEdit = { editMode = false; selectedRef = null },
                     onAdd = { addSheet = true },
@@ -373,8 +375,8 @@ fun LauncherApp(surface: Surface) {
                     onOpenQuick = { quickPanel = true },
                     onEvent = onEvent,
                     notifCounts = notifCounts,
-                    onArrange = { refs -> store.update { it.withPlaced(dataFace, p, refs) } },
-                    onResize = { ref, w, h -> store.update { it.resizeRef(dataFace, p, ref, w, h) } },
+                    onArrange = { refs -> store.update { it.withPlaced(pFace, p, refs) } },
+                    onResize = { ref, w, h -> store.update { it.resizeRef(pFace, p, ref, w, h) } },
                     side = if (split) HomePane(
                         face = Face.SIDE, spec = gridFor(Face.SIDE), placed = state.resolved(Face.SIDE, p, surface),
                         onSelect = { selectedRef = it; selectedFace = Face.SIDE },
