@@ -23,10 +23,15 @@ data class NotifInfo(val title: String, val text: String, val icon: androidx.com
 data class DuetItem(val key: String, val title: String, val text: String, val time: Long, val open: android.app.PendingIntent?)
 
 class NotifListener : NotificationListenerService() {
-    override fun onListenerConnected() { publish() }
-    override fun onNotificationPosted(sbn: StatusBarNotification?) { publish() }
-    override fun onNotificationRemoved(sbn: StatusBarNotification?) { publish() }
-    override fun onListenerDisconnected() { _counts.value = emptyMap() }
+    override fun onListenerConnected() { _connected.value = true; publish() }
+    override fun onNotificationPosted(sbn: StatusBarNotification?) { runCatching { publish() } }
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) { runCatching { publish() } }
+    override fun onListenerDisconnected() {
+        _connected.value = false
+        _counts.value = emptyMap()
+        // 切れたらすぐ繋ぎ直しを頼む(放っておくと、次にホームへ戻るまで通知が届かない)
+        runCatching { requestRebind(android.content.ComponentName(this, NotifListener::class.java)) }
+    }
 
     private fun publish() {
         val active = runCatching { activeNotifications }.getOrNull().orEmpty()
@@ -39,12 +44,17 @@ class NotifListener : NotificationListenerService() {
         }
         _counts.value = counts
         // 本文も配る(タイルに出す用)。常駐通知も含める(ナビの案内は常駐)。大きいアイコンは案内系だけ読む
+        // グループのまとめ(「新着 2 件」など)は本文が無いので、同じアプリに個別の通知があればそちらを優先する
+        // (2026-12-07 剛さん「Google チャットのプレビューが Chat のタイルに出なくなった」)
         val infos = HashMap<String, NotifInfo>()
-        for (n in active.sortedByDescending { it.postTime }) {
+        val isSummary = { n: StatusBarNotification -> n.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0 }
+        for (n in active.sortedWith(compareBy<StatusBarNotification> { isSummary(it) }.thenByDescending { it.postTime })) {
             if (infos.containsKey(n.packageName)) continue
             val ex = n.notification.extras
-            val title = ex?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
-            val text = ex?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty()
+            // グループの会話は会話名を見出しに、本文に送り手を付ける。1 対 1 は送り手が見出し
+            val convo = ex?.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)?.toString()?.takeIf { it.isNotBlank() }
+            val title = convo ?: ex?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+            val text = bodyOf(n.notification, withSender = convo != null)
             if (title.isBlank() && text.isBlank()) continue
             val icon = if (n.packageName in IconPackages) runCatching {
                 n.notification.getLargeIcon()?.loadDrawable(this)?.toBitmap(96, 96)?.asImageBitmap()
@@ -77,6 +87,29 @@ class NotifListener : NotificationListenerService() {
     }
 
     companion object {
+        /**
+         * 通知の本文。メッセージ系(Google チャットなど)は EXTRA_TEXT が空のことがあるので、
+         * 最後のメッセージ → 長い本文 → 本文 → 補足 の順に探す
+         */
+        private fun bodyOf(n: Notification, withSender: Boolean): String {
+            val ex = n.extras ?: return ""
+            val last = runCatching {
+                @Suppress("DEPRECATION")
+                val arr = ex.getParcelableArray(Notification.EXTRA_MESSAGES)
+                (arr?.lastOrNull() as? android.os.Bundle)?.let { b ->
+                    val who = b.getCharSequence("sender")?.toString().orEmpty()
+                    val t = b.getCharSequence("text")?.toString().orEmpty()
+                    if (t.isBlank()) null else if (!withSender || who.isBlank()) t else "$who: $t"
+                }
+            }.getOrNull()
+            return (last
+                ?: ex.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()?.takeIf { it.isNotBlank() }
+                ?: ex.getCharSequence(Notification.EXTRA_TEXT)?.toString()?.takeIf { it.isNotBlank() }
+                ?: ex.getCharSequence(Notification.EXTRA_SUMMARY_TEXT)?.toString()).orEmpty()
+        }
+        private val _connected = MutableStateFlow(false)
+        /** 通知の読み取りが今つながっているか */
+        val connected: StateFlow<Boolean> = _connected
         /** 通知の大きいアイコンまで読むパッケージ(ナビの矢印など) */
         private val IconPackages = setOf("com.google.android.apps.maps")
         private val _latest = MutableStateFlow<Map<String, NotifInfo>>(emptyMap())
