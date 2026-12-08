@@ -237,7 +237,7 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
                                 color = textInk, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
                                 modifier = if (!scope.editMode) Modifier.clickable { scope.emit(ModuleEvent.OpenNotifAccess) } else Modifier,
                             )
-                            else -> Text("タップで開く", color = textDim, fontSize = 13.sp)
+                            else -> {}   // 通知も再生も無いときは何も出さない(2026-12-08 剛さん「タップで開く の文字がダサい」)
                         }
                     }
                 }

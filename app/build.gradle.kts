@@ -19,8 +19,8 @@ android {
         applicationId = "com.snsdpen.launcher"
         minSdk = 31
         targetSdk = 35
-        versionCode = 42
-        versionName = "0.71.0"   // UI は BuildConfig.VERSION_NAME を読む。ここだけ上げればよい
+        versionCode = 43
+        versionName = "0.72.0"   // UI は BuildConfig.VERSION_NAME を読む。ここだけ上げればよい
         buildConfigField("String", "TRINITY_URL", "\"${trinityUrl.replace("\\", "").replace("\"", "")}\"")
     }
 
