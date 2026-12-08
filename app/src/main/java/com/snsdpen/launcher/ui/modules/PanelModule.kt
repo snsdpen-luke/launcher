@@ -78,6 +78,9 @@ private fun PanelModule(scope: ModuleScope) {
     val app = scope.apps.firstOrNull { appKey(it) == def.app }
     val name = def.name.ifBlank { app?.label ?: def.app.substringBefore('/').substringAfterLast('.') }
     // 3 行以上の高さなら「生きたタイル」(DRIVE 用): アプリの色の板に、再生中の曲やナビの案内を埋め込む
+    // 2026-12-08 剛さん「アプリのアイコンは、2 行 × 2 列以上に拡大したときに背景に色を足して、アイコンも大きく」
+    // → 2〜3 列 × 2 行以上は、アプリの色の板に大きなアイコン(名前なし)。横に長い行(4 列以上)と DRIVE・WORK の大きなタイルは今のまま
+    if (scope.span.w in 2..3 && scope.span.h >= 2) { IconTile(scope, app); return }
     if (scope.span.h >= 3) { BigTile(scope, app, name); return }
     // 2026-12-06 剛さん「CLAUDE ページの下に関連アプリのアイコンを並べたい。ここは名前を出さなくていい。
     // ある程度小さくすると名前が消えるように」→ CLAUDE ページで幅 4 マス以下にすると、名前なしでアイコンだけ(枠いっぱいの大きさ)
@@ -237,7 +240,9 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
                                 color = textInk, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
                                 modifier = if (!scope.editMode) Modifier.clickable { scope.emit(ModuleEvent.OpenNotifAccess) } else Modifier,
                             )
-                            else -> Text("タップで開く", color = textDim, fontSize = 13.sp)
+                            // 通知も再生も無いときは、文字の代わりに右上向きの矢印を小さな丸に入れて出す
+                            // (2026-12-08 剛さん「タップで開く の文字がダサい」)
+                            else -> OpenArrow(textInk)
                         }
                     }
                 }
@@ -251,6 +256,41 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
                     }
                 }
             }
+        }
+    }
+}
+
+/** 2×2 以上に広げたアプリ: アプリの色の板の中央に大きなアイコン。未読があれば右上にオレンジの点が明滅 */
+@Composable
+private fun IconTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?) {
+    val p = LocalPalette.current
+    val brand = brandColorOf(app, p.accent)
+    val n = app?.let { scope.notifCounts[it.packageName] } ?: 0
+    val notified = n > 0 || com.snsdpen.launcher.ui.BLINK_DEBUG
+    val blink = com.snsdpen.launcher.ui.blinkAlpha(notified)
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxSize().matte(lerp(brand, Color.Black, 0.12f), CardRadius, 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val side = minOf(maxWidth, maxHeight) * 0.62f
+        if (app != null) AppIcon(app = app, size = side) else Marker(p.fgDim)
+        if (notified) Box(
+            Modifier.align(Alignment.TopEnd).padding(8.dp).size(12.dp)
+                .background(com.snsdpen.launcher.ui.NotifOrange.copy(alpha = blink), androidx.compose.foundation.shape.CircleShape),
+        )
+    }
+}
+
+/** 「開く」の印: 小さな丸の中に右上向きの矢印 */
+@Composable
+private fun OpenArrow(ink: Color) {
+    Box(Modifier.size(28.dp).background(ink.copy(alpha = 0.16f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
+            val w = 1.8.dp.toPx()
+            val cap = androidx.compose.ui.graphics.StrokeCap.Round
+            drawLine(ink, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, 0f), w, cap)
+            drawLine(ink, androidx.compose.ui.geometry.Offset(size.width * 0.3f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), w, cap)
+            drawLine(ink, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(size.width, size.height * 0.7f), w, cap)
         }
     }
 }
