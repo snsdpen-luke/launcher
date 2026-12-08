@@ -237,7 +237,9 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
                                 color = textInk, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis,
                                 modifier = if (!scope.editMode) Modifier.clickable { scope.emit(ModuleEvent.OpenNotifAccess) } else Modifier,
                             )
-                            else -> {}   // 通知も再生も無いときは何も出さない(2026-12-08 剛さん「タップで開く の文字がダサい」)
+                            // 通知も再生も無いときは、文字の代わりに右上向きの矢印を小さな丸に入れて出す
+                            // (2026-12-08 剛さん「タップで開く の文字がダサい」)
+                            else -> OpenArrow(textInk)
                         }
                     }
                 }
@@ -251,6 +253,20 @@ private fun BigTile(scope: ModuleScope, app: com.snsdpen.launcher.data.AppEntry?
                     }
                 }
             }
+        }
+    }
+}
+
+/** 「開く」の印: 小さな丸の中に右上向きの矢印 */
+@Composable
+private fun OpenArrow(ink: Color) {
+    Box(Modifier.size(28.dp).background(ink.copy(alpha = 0.16f), androidx.compose.foundation.shape.CircleShape), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
+            val w = 1.8.dp.toPx()
+            val cap = androidx.compose.ui.graphics.StrokeCap.Round
+            drawLine(ink, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, 0f), w, cap)
+            drawLine(ink, androidx.compose.ui.geometry.Offset(size.width * 0.3f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), w, cap)
+            drawLine(ink, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(size.width, size.height * 0.7f), w, cap)
         }
     }
 }
