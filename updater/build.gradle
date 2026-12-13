@@ -1,0 +1,9 @@
+// 全アプリ共通の更新部品。正本は trinity/updater。各アプリの updater/ は写し（tools/sync-updater.sh で配る）。写しの方は直さない
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'dev.snsdpen.updater'
+    compileSdk 35
+    defaultConfig { minSdk 23 }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
