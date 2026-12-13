@@ -19,8 +19,9 @@ android {
         applicationId = "com.snsdpen.launcher"
         minSdk = 31
         targetSdk = 35
-        versionCode = 44
-        versionName = "0.73.0"   // UI は BuildConfig.VERSION_NAME を読む。ここだけ上げればよい
+        versionCode = 45
+        versionName = "0.74.0"   // UI は BuildConfig.VERSION_NAME を読む。versionCode も必ず上げる(「更新」は versionCode で新しいかを決める)
+        manifestPlaceholders["trinityUrl"] = trinityUrl   // 「更新」(updater/)の行き先
         buildConfigField("String", "TRINITY_URL", "\"${trinityUrl.replace("\\", "").replace("\"", "")}\"")
     }
 
@@ -43,6 +44,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":updater"))   // 全アプリ共通の更新部品。正本は trinity/updater
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.15.0")

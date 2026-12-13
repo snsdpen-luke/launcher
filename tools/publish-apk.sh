@@ -7,12 +7,10 @@ set -e
 cd "$(dirname "$0")/.."
 export JAVA_HOME=$(/usr/libexec/java_home -v 19)
 ~/gradle/gradle-8.13/bin/gradle -p . assembleDebug -q
-ver=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+ver=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
 dst="${TRINITY_DATA:-$HOME/Library/Application Support/Trinity}"
-cp app/build/outputs/apk/debug/app-debug.apk "$dst/launcher.apk.tmp"
-mv "$dst/launcher.apk.tmp" "$dst/launcher.apk"
-echo "$ver" > "$dst/launcher.version"
-echo "置いた: launcher $ver → $dst/launcher.apk"
+# 置くのは全アプリ共通のスクリプト(署名と versionCode を確かめ、版の情報 launcher.json も書く)
+"${TRINITY_REPO:-$HOME/dev/trinity}/tools/publish-app.sh" launcher ランチャー app/build/outputs/apk/debug/app-debug.apk
 
 # スマホへ直接送る(Tailscale のファイル送信)。スマホに通知が出て、開くと更新できる。
 # 引数に --no-send を付けると置くだけ

@@ -89,15 +89,16 @@ fun QuickPanel(onClose: () -> Unit) {
         contentAlignment = Alignment.BottomEnd,
     ) {
         // 右下(隠しボタンの上)に縦の 3 本。中の空き所を押しても閉じない
-        Row(
+        Column(
             Modifier
                 .padding(end = 12.dp, bottom = 84.dp)
                 .background(p.bg)
                 .border(1.dp, p.line)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
                 .padding(horizontal = 12.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BlockSliderColumn("LIGHT", LightShade, levels = torchMax, current = torch, withOff = true) { n ->
                 torch = n; Torch.set(context, n)
             }
@@ -109,6 +110,23 @@ fun QuickPanel(onClose: () -> Unit) {
             BlockSliderColumn("VOL", VolShade, levels = 12, current = Math.round(vol * 12)) { n ->
                 vol = n / 12f; setVolume(context, vol)
             }
+        }
+        // ランチャー自身の更新(updater/)。押すと確認からインストールまで進む
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "更新",
+            color = p.fg,
+            fontSize = 14.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier
+                .width(ColumnW * 3 + 24.dp)
+                .border(1.dp, p.line)
+                .clickable {
+                    onClose()
+                    context.startActivity(android.content.Intent(context, dev.snsdpen.updater.UpdateActivity::class.java))
+                }
+                .padding(vertical = 12.dp),
+        )
         }
     }
 }

@@ -36,6 +36,10 @@
         android:label="@string/app_name"
         android:theme="@style/Theme.Launcher">
 
+        <!-- 「更新」の行き先(updater/) -->
+        <meta-data android:name="updater.url" android:value="${trinityUrl}" />
+        <meta-data android:name="updater.id" android:value="launcher" />
+
         <!-- ホーム本体。回転・折りたたみは configChanges で自分で吸収する(Activity を作り直さない) -->
         <activity
             android:name=".MainActivity"
